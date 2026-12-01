@@ -13,6 +13,11 @@ const config = [
       "@next/next/no-img-element": "warn",
       "react-hooks/exhaustive-deps": "warn",
       "prefer-const": "warn",
+      // React Compiler rules (react-hooks 7): reported, fixed over time.
+      "react-hooks/purity": "warn",
+      "react-hooks/set-state-in-effect": "warn",
+      "react-hooks/refs": "warn",
+      "react-hooks/immutability": "warn",
     },
   },
 ];

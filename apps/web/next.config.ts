@@ -21,6 +21,8 @@ const CSP = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Workspace packages ship TypeScript source; Next compiles them.
+  // Lint runs as its own CI step (pnpm lint); a lint warning must never block a production deploy.
+  eslint: { ignoreDuringBuilds: true },
   transpilePackages: ["@takeitback/shared", "@takeitback/api", "@takeitback/ui-tokens"],
   experimental: {
     // Forms only carry text; files go straight to private storage.
