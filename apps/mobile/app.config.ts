@@ -46,6 +46,7 @@ const config: ExpoConfig = {
     ["expo-splash-screen", { backgroundColor: "#FFFFFF", image: "./assets/images/splash-icon.png", imageWidth: 96 }],
     ["@sentry/react-native/expo", { organization: process.env.SENTRY_ORG, project: process.env.SENTRY_PROJECT }],
     "expo-iap",
+    ["expo-image-picker", { cameraPermission: "Take a photo of a bill or letter so we can read it for you.", photosPermission: "Pick a photo of a bill or letter so we can read it for you." }],
   ],
   experiments: { typedRoutes: true },
   extra: {

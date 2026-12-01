@@ -25,6 +25,7 @@ export default function Home() {
 
 function Cases() {
   const q = useCases(api);
+  const scan = <Button label="Scan a letter" onPress={() => router.push("/scan")} />;
   if (q.isError) return <Card><Muted>We couldn&apos;t load your cases. Pull down to try again.</Muted></Card>;
   return (
     <FlatList
@@ -35,9 +36,11 @@ function Cases() {
       ListEmptyComponent={q.isLoading ? undefined : (
         <Card>
           <Text style={{ fontSize: 17, fontWeight: "600", color: colors.ink }}>No cases yet</Text>
-          <Muted>Scan a bill, a denial or a letter on the website, and it shows up here.</Muted>
+          <Muted>Scan a bill, an insurance denial, or a letter from a landlord or debt collector. We&apos;ll explain it and help you answer.</Muted>
+          {scan}
         </Card>
       )}
+      ListHeaderComponent={q.data?.length ? scan : undefined}
       renderItem={({ item }) => (
         <Pressable accessibilityRole="button" onPress={() => router.push(`/cases/${item.id}`)}>
           <Card>
