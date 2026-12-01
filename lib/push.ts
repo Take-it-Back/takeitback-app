@@ -26,10 +26,24 @@ export function pushReady() {
  * Removes subscriptions the push service says are gone (404/410). Returns how many were delivered.
  */
 export async function sendPushToSelf(supabase: SupabaseClient, userId: string, payload: PushPayload) {
-  const app = await sendToApp(supabase, userId, payload);
-  if (!pushReady()) return app;
-  const { data } = await supabase.from("push_subscriptions").select("id, endpoint, p256dh, auth").eq("user_id", userId);
-  const subs = (data ?? []) as Sub[];
+  const [subsRes, tokensRes] = await Promise.all([
+    supabase.from("push_subscriptions").select("id, endpoint, p256dh, auth").eq("user_id", userId),
+    supabase.from("device_tokens").select("token, platform").eq("user_id", userId),
+  ]);
+  const r = await sendPushToTargets({ subs: (subsRes.data ?? []) as Sub[], tokens: (tokensRes.data ?? []) as Token[] }, payload);
+  if (r.goneSubs.length) await supabase.from("push_subscriptions").delete().in("id", r.goneSubs);
+  if (r.goneTokens.length) await supabase.from("device_tokens").delete().in("token", r.goneTokens);
+  return { sent: r.sent, removed: r.goneSubs.length + r.goneTokens.length, failed: r.failed };
+}
+
+export type Token = { token: string; platform: string };
+export type PushTargets = { subs: Sub[]; tokens: Token[] };
+
+/** Sends to the given web subscriptions and app devices. Returns which ones the push services say are gone, for the caller to remove. */
+export async function sendPushToTargets(targets: PushTargets, payload: PushPayload) {
+  const app = await sendToApp(targets.tokens, payload);
+  if (!pushReady()) return { sent: app.sent, failed: app.failed, goneSubs: [] as string[], goneTokens: app.gone };
+  const subs = targets.subs;
   const body = JSON.stringify(payload);
   const gone: string[] = [];
   let sent = 0;
@@ -46,18 +60,15 @@ export async function sendPushToSelf(supabase: SupabaseClient, userId: string, p
       }
     })
   );
-  if (gone.length) await supabase.from("push_subscriptions").delete().in("id", gone);
-  return { sent: sent + app.sent, removed: gone.length + app.removed, failed: failed + app.failed };
+  return { sent: sent + app.sent, failed: failed + app.failed, goneSubs: gone, goneTokens: app.gone };
 }
 
 /** True when web push or app push (iPhone or Android) is set up. */
 export const anyPushReady = () => pushReady() || apnsReady() || fcmReady();
 
 /** App devices: iPhones through Apple's push service, Android through Firebase. Drops tokens that are no longer valid. */
-async function sendToApp(supabase: SupabaseClient, userId: string, payload: PushPayload) {
-  if (!apnsReady() && !fcmReady()) return { sent: 0, removed: 0, failed: 0 };
-  const { data } = await supabase.from("device_tokens").select("token, platform").eq("user_id", userId);
-  const rows = (data ?? []) as { token: string; platform: string }[];
+async function sendToApp(rows: Token[], payload: PushPayload) {
+  if (!apnsReady() && !fcmReady()) return { sent: 0, failed: 0, gone: [] as string[] };
   const ios = rows.filter((r) => r.platform !== "android").map((r) => r.token);
   const android = rows.filter((r) => r.platform === "android").map((r) => r.token);
   const [apple, google] = await Promise.all([apnsReady() ? sendApns(ios, payload) : [], fcmReady() ? sendFcm(android, payload) : []]);
@@ -65,8 +76,7 @@ async function sendToApp(supabase: SupabaseClient, userId: string, payload: Push
     ...apple.filter((r) => r.status === 410 || r.reason === "BadDeviceToken" || r.reason === "Unregistered").map((r) => r.token),
     ...google.filter((r) => r.gone).map((r) => r.token),
   ];
-  if (gone.length) await supabase.from("device_tokens").delete().in("token", gone);
   const sent = apple.filter((r) => r.status === 200).length + google.filter((r) => r.ok).length;
   const total = apple.length + google.length;
-  return { sent, removed: gone.length, failed: total - sent - gone.length };
+  return { sent, failed: total - sent - gone.length, gone };
 }

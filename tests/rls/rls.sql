@@ -22,7 +22,8 @@ declare
   -- SECURITY DEFINER functions a signed-out caller may run. Each one checks BILLING_SECRET, a guest token, or is public on purpose.
   anon_ok text[] := array['billing_apply','billing_apply_apple','billing_apply_google','grant_case_pass','referral_bank_month',
     'referral_reward','revoke_case_pass','send_set_status','stripe_event_done','stripe_event_seen','support_create',
-    'support_guest_thread','support_inbound','support_reply','support_set_status','uptime_status'];
+    'support_guest_thread','support_inbound','support_reply','support_set_status','uptime_status',
+    'cron_reminder_batch','cron_mark_reminded','cron_push_targets','cron_push_prune','cron_release_stuck_scans','cron_daily_metrics','cron_uptime_tick'];
 begin
   -- 1. Structure ------------------------------------------------------------
   for t in select c.relname from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and not c.relrowsecurity loop
