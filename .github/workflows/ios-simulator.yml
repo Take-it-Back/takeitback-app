@@ -19,8 +19,8 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - name: Install
@@ -53,7 +53,7 @@ jobs:
           sleep 30
           xcrun simctl io "$DEVICE" screenshot shots/iphone-launch.png
           xcrun simctl spawn "$DEVICE" launchctl list | grep -i takeitback && echo "APP RUNNING" || (echo "APP NOT RUNNING" && exit 1)
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: iphone-simulator
