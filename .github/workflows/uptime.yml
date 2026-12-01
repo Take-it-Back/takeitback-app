@@ -27,7 +27,7 @@ jobs:
       - name: Website, sign-in and app
         run: |
           fail=0
-          for url in "$SITE/" "$SITE/login" "$APP/api/health"; do
+          for url in "$SITE/" "$APP/login" "$APP/api/health"; do
             ok=0
             for attempt in 1 2; do
               code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 -A "TakeItBackUptime/1" "$url" || echo 000)
