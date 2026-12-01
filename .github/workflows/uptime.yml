@@ -18,6 +18,8 @@ jobs:
     timeout-minutes: 5
     env:
       SITE: https://www.takeitback.app
+      # Health lives on the app project, which holds the server keys (the site project only serves public pages).
+      APP: https://app.takeitback.app
       SUPABASE_URL: https://uzogyqreputvggefnxiy.supabase.co
       # The public (publishable) key, the same one every browser gets. Not a secret.
       SUPABASE_KEY: sb_publishable_6cqN0tOTNMdmwoUQOmrRkQ_MV33gomh
@@ -25,15 +27,15 @@ jobs:
       - name: Website, sign-in and app
         run: |
           fail=0
-          for path in / /login /api/health; do
+          for url in "$SITE/" "$SITE/login" "$APP/api/health"; do
             ok=0
             for attempt in 1 2; do
-              code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 -A "TakeItBackUptime/1" "$SITE$path" || echo 000)
+              code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 -A "TakeItBackUptime/1" "$url" || echo 000)
               if [ "$code" = "200" ]; then ok=1; break; fi
               sleep 20
             done
-            echo "$path -> $code"
-            if [ "$ok" != "1" ]; then echo "::error::$SITE$path is down (HTTP $code)"; fail=1; fi
+            echo "$url -> $code"
+            if [ "$ok" != "1" ]; then echo "::error::$url is down (HTTP $code)"; fail=1; fi
           done
           exit $fail
       - name: Minute-by-minute monitor

@@ -18,7 +18,7 @@ jobs:
           node-version: 24
       - name: Database and services
         run: |
-          code=$(curl -s -o health.json -w "%{http_code}" https://www.takeitback.app/api/health)
+          code=$(curl -s -o health.json -w "%{http_code}" https://app.takeitback.app/api/health)
           cat health.json; echo
           test "$code" = "200"
       - name: Every public page, share tags and private-page protection
