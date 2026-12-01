@@ -1,12 +1,18 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { readForm } from "@/lib/validate";
+
+const SetRole = z.object({ email: z.string().trim().email().max(320), role: z.string().regex(/^[a-z_]{1,30}$/), reason: z.string().max(500).optional() }).passthrough();
+const Remove = z.object({ user: z.string().uuid() }).passthrough();
 
 export type TeamState = { ok?: string; error?: string };
 const clean = (m: string) => m.replace(/^.*?ERROR:\s*/, "");
 
 export async function setRole(_: TeamState, f: FormData): Promise<TeamState> {
+  if (!readForm(f, SetRole).ok) return { error: "Enter a valid email and role." };
   const supabase = await createClient();
   const email = String(f.get("email") ?? "").trim();
   const role = String(f.get("role") ?? "");
@@ -18,6 +24,7 @@ export async function setRole(_: TeamState, f: FormData): Promise<TeamState> {
 }
 
 export async function removeMember(f: FormData) {
+  if (!readForm(f, Remove).ok) return;
   const supabase = await createClient();
   await supabase.rpc("admin_team_remove", { p_user: String(f.get("user") ?? ""), p_reason: null });
   revalidatePath("/app/admin/team");

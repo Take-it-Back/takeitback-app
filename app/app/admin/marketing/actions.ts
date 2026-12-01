@@ -2,6 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { z } from "zod";
+import { readForm } from "@/lib/validate";
+
+const Campaign = z.object({ name: z.string().trim().min(1).max(200), channel: z.string().max(40).optional() }).passthrough();
+const Spend = z.object({ platform: z.string().max(40).optional(), csv: z.string().max(2_000_000).optional() }).passthrough();
 
 export type MarketingState = { ok?: string; error?: string };
 
@@ -49,6 +54,7 @@ const HEAD: Record<string, string> = {
  */
 export async function importSpend(_: MarketingState, f: FormData): Promise<MarketingState> {
   try {
+    if (!readForm(f, Spend).ok) throw new Error("That file or platform doesn't look right.");
     const file = f.get("file");
     const text = file instanceof File ? await file.text() : String(f.get("csv") ?? "");
     const fallbackPlatform = String(f.get("platform") ?? "").trim().toLowerCase();
@@ -84,6 +90,7 @@ export async function importSpend(_: MarketingState, f: FormData): Promise<Marke
 
 export async function saveCampaign(_: MarketingState, f: FormData): Promise<MarketingState> {
   try {
+    if (!readForm(f, Campaign).ok) throw new Error("Give the campaign a name (up to 200 characters).");
     const name = String(f.get("name") ?? "").trim();
     if (!name) throw new Error("Give the campaign a name.");
     const dollars = (k: string) => {

@@ -4,12 +4,16 @@ import { playReady } from "@/lib/google";
 import { applyGoogleSubscription } from "@/lib/googleBilling";
 import { revokeCasePass } from "@/lib/plan";
 import { publishableKey, supabaseUrl } from "@/lib/supabase/keys";
+import { readJson } from "@/lib/validate";
+import { z } from "zod";
 
 // Google Play real-time developer notifications (Pub/Sub push). The message only says "this purchase changed";
 // we look the purchase up at Google ourselves, so a forged message can't change anything.
 export async function POST(request: Request) {
   if (!playReady()) return NextResponse.json({ ok: true, skipped: "not configured" });
-  const body = (await request.json().catch(() => ({}))) as { message?: { data?: string } };
+  const parsed = await readJson(request, z.object({ message: z.object({ data: z.string().max(100000).optional() }).passthrough().optional() }).passthrough());
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.data;
   let note: {
     subscriptionNotification?: { purchaseToken?: string };
     voidedPurchaseNotification?: { purchaseToken?: string; orderId?: string; productType?: number };

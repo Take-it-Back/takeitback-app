@@ -3,6 +3,8 @@ import { createClient } from "@/lib/supabase/server";
 import { analyzeCase } from "@/lib/analyzeCase";
 import { getPlan } from "@/lib/plan";
 import { logError, useAi } from "@/lib/limits";
+import { readJson } from "@/lib/validate";
+import { z } from "zod";
 
 export const maxDuration = 60;
 
@@ -13,7 +15,9 @@ export async function POST(request: Request) {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
 
-  const { caseId } = (await request.json().catch(() => ({}))) as { caseId?: string };
+  const body = await readJson(request, z.object({ caseId: z.string().uuid().optional() }));
+  if (!body.ok) return body.response;
+  const { caseId } = body.data;
   if (!caseId) return NextResponse.json({ error: "Missing case." }, { status: 400 });
 
   const { data: prof } = await supabase.from("profiles").select("health_consent_at").eq("id", user.id).maybeSingle();

@@ -5,6 +5,8 @@ import { cleanStated } from "@/lib/analyzeCase";
 import { loadMedia } from "@/lib/media";
 import { getCasePremium } from "@/lib/plan";
 import { logError, recordAiCall, useAi } from "@/lib/limits";
+import { readJson } from "@/lib/validate";
+import { z } from "zod";
 
 export const maxDuration = 60;
 
@@ -16,7 +18,9 @@ export async function POST(request: Request) {
   if (!user) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
   const { data: consent } = await supabase.from("profiles").select("health_consent_at").eq("id", user.id).maybeSingle();
   if (!consent?.health_consent_at) return NextResponse.json({ error: "Please agree to how we use AI and handle health information first. You'll see the agreement when you scan a document.", consent: true }, { status: 403 });
-  const { caseId, documentId } = (await request.json().catch(() => ({}))) as { caseId?: string; documentId?: string };
+  const body = await readJson(request, z.object({ caseId: z.string().uuid().optional(), documentId: z.string().uuid().optional() }));
+  if (!body.ok) return body.response;
+  const { caseId, documentId } = body.data;
   if (!caseId || !documentId) return NextResponse.json({ error: "Missing details." }, { status: 400 });
   if (!(await getCasePremium(supabase, user.id, caseId)))
     return NextResponse.json({ error: "Reading their reply is part of Premium. Unlock this case or try Premium to use it.", upgrade: true }, { status: 402 });

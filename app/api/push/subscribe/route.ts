@@ -1,8 +1,14 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { logError } from "@/lib/limits";
+import { readJson } from "@/lib/validate";
+import { z } from "zod";
 
 type Body = { subscription?: { endpoint?: string; keys?: { p256dh?: string; auth?: string } }; endpoint?: string };
+const BodySchema = z.object({
+  subscription: z.object({ endpoint: z.string().max(2000).optional(), keys: z.object({ p256dh: z.string().max(200).optional(), auth: z.string().max(100).optional() }).passthrough().optional() }).passthrough().optional(),
+  endpoint: z.string().max(2000).optional(),
+});
 
 async function signedIn() {
   const supabase = await createClient();
@@ -16,7 +22,9 @@ const okEndpoint = (e: unknown): e is string => typeof e === "string" && e.start
 export async function POST(request: Request) {
   const { supabase, userId } = await signedIn();
   if (!userId) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
-  const { subscription: s } = (await request.json().catch(() => ({}))) as Body;
+  const input = await readJson(request, BodySchema);
+  if (!input.ok) return input.response;
+  const { subscription: s } = input.data as Body;
   const p256dh = s?.keys?.p256dh;
   const auth = s?.keys?.auth;
   if (!okEndpoint(s?.endpoint) || typeof p256dh !== "string" || typeof auth !== "string" || p256dh.length > 200 || auth.length > 100) {
@@ -36,7 +44,9 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   const { supabase, userId } = await signedIn();
   if (!userId) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
-  const { endpoint } = (await request.json().catch(() => ({}))) as Body;
+  const input = await readJson(request, BodySchema);
+  if (!input.ok) return input.response;
+  const { endpoint } = input.data as Body;
   if (!okEndpoint(endpoint)) return NextResponse.json({ error: "Missing device." }, { status: 400 });
   const { error } = await supabase.from("push_subscriptions").delete().eq("endpoint", endpoint).eq("user_id", userId);
   if (error) {

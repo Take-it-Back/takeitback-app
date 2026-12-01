@@ -4,13 +4,17 @@ import { appleState, applyApple, verifyNotification, verifyRenewalInfo, verifyTr
 import { APPLE_CASE_PASS } from "@/lib/appleProducts";
 import { revokeCasePass } from "@/lib/plan";
 import { publishableKey, supabaseUrl } from "@/lib/supabase/keys";
+import { readJson } from "@/lib/validate";
+import { z } from "zod";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // App Store Server Notifications (version 2): renewals, cancellations, billing problems and refunds.
 // Set this URL for both Production and Sandbox in App Store Connect → App Information.
 export async function POST(request: Request) {
-  const { signedPayload } = (await request.json().catch(() => ({}))) as { signedPayload?: string };
+  const body = await readJson(request, z.object({ signedPayload: z.string().max(100000).optional() }).passthrough());
+  if (!body.ok) return body.response;
+  const { signedPayload } = body.data;
   if (!signedPayload) return NextResponse.json({ error: "Bad request" }, { status: 400 });
 
   let note;

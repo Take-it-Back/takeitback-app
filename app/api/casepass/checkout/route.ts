@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { stripe, stripeConfigured } from "@/lib/stripe";
 import { CASE_PASS, getCasePremium } from "@/lib/plan";
+import { readForm } from "@/lib/validate";
+import { z } from "zod";
 
 // One-time payment to unlock a single case for 60 days.
 export async function POST(request: Request) {
@@ -9,8 +11,9 @@ export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.redirect(`${origin}/login?next=/app`, { status: 303 });
-  const form = await request.formData();
-  const caseId = String(form.get("case_id") || "");
+  const form = readForm(await request.formData(), z.object({ case_id: z.string().uuid() }).passthrough());
+  if (!form.ok) return NextResponse.redirect(`${origin}/app/cases`, { status: 303 });
+  const caseId = form.data.case_id;
   const { data: c } = await supabase.from("cases").select("id, title, user_id").eq("id", caseId).maybeSingle();
   if (!c || c.user_id !== user.id) return NextResponse.redirect(`${origin}/app/cases`, { status: 303 });
   if (await getCasePremium(supabase, user.id, caseId)) return NextResponse.redirect(`${origin}/app/cases/${caseId}`, { status: 303 });

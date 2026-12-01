@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { emailConfigured, sendEmail } from "@/lib/email";
 import { reminderEmail, type ReminderItem } from "@/lib/emails/templates";
+import { readJson } from "@/lib/validate";
+import { z } from "zod";
 
 // Called by the daily-reminders job with the Supabase service key as the bearer token.
 // Only the service key can look up an account's email (auth admin), so nobody else can use this to send mail.
@@ -9,7 +11,10 @@ import { reminderEmail, type ReminderItem } from "@/lib/emails/templates";
 export async function POST(request: Request) {
   if (!emailConfigured()) return NextResponse.json({ ok: false, error: "Email not configured" }, { status: 503 });
   const key = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
-  const { userId, subject, text, name, items } = (await request.json().catch(() => ({}))) as { userId?: string; subject?: string; text?: string; name?: string | null; items?: ReminderItem[] };
+  const body = await readJson(request, z.object({ userId: z.string().uuid().optional(), subject: z.string().max(200).optional(), text: z.string().max(5000).optional(), name: z.string().max(200).nullable().optional(),
+    items: z.array(z.object({ caseTitle: z.string().max(300), title: z.string().max(300), due: z.string().max(40), owner: z.enum(["you", "them"]), days: z.number() })).max(50).optional() }));
+  if (!body.ok) return body.response;
+  const { userId, subject, text, name, items } = body.data as { userId?: string; subject?: string; text?: string; name?: string | null; items?: ReminderItem[] };
   if (!key || !userId || !/^[0-9a-f-]{36}$/.test(userId) || (!items?.length && (!subject || !text))) return NextResponse.json({ error: "Bad request" }, { status: 400 });
   const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, key, { auth: { persistSession: false } });
   const { data, error } = await admin.auth.admin.getUserById(userId);

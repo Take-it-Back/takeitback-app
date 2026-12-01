@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient, getSessionUser } from "@/lib/supabase/server";
 import { appPlatform } from "@/lib/appContext";
+import { z } from "zod";
+import { readForm } from "@/lib/validate";
 import { notifyCustomerReply, notifyNewTicket, notifyStaffReply, type TicketInfo } from "@/lib/support";
 
 export type FormState = { error?: string } | undefined;
@@ -12,10 +14,18 @@ const KNOWN = /Please|You've|We're|That's|Messages can/;
 const friendly = (m?: string) => (m && KNOWN.test(m) ? m : "That didn't go through. Please try again in a minute.");
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 
+// Input checks (zod). The database functions check permissions; these keep malformed input out.
+const optUuid = z.union([z.literal(""), z.string().uuid()]).optional();
+const NewTicket = z.object({ subject: z.string().max(200).optional(), message: z.string().max(10000).optional(), topic: z.string().max(40).optional(), page: z.string().max(2000).optional(),
+  case_id: optUuid, email: z.string().max(320).optional(), name: z.string().max(200).optional(), website: z.string().optional() }).passthrough();
+const Reply = z.object({ ticket: z.string().uuid(), token: z.string().max(200).optional(), body: z.string().max(10000), back: z.string().max(500).optional() }).passthrough();
+const Status = z.object({ ticket: z.string().uuid(), status: z.enum(["open", "waiting", "closed"]), token: z.string().max(200).optional(), back: z.string().max(500).optional() }).passthrough();
+
 /** Opens a support request from the website, the app, or the signed-out contact form. */
 export async function createSupportTicket(_: FormState, fd: FormData): Promise<FormState> {
   // Bots fill every field; people never see this one.
   if (str(fd, "website")) redirect("/support?sent=1");
+  if (!readForm(fd, NewTicket).ok) return { error: "Please check the form and try again." };
   const { supabase, user } = await getSessionUser();
   const platform = (await appPlatform()) || "web";
   const message = str(fd, "message");
@@ -37,6 +47,7 @@ export async function createSupportTicket(_: FormState, fd: FormData): Promise<F
 
 /** Adds a message to a request. The database decides who may: staff, the owner, or a guest with the private link. */
 export async function replySupportTicket(_: FormState, fd: FormData): Promise<FormState> {
+  if (!readForm(fd, Reply).ok) return { error: "Please write a message under 10,000 characters." };
   const supabase = await createClient();
   const ticket = str(fd, "ticket");
   const token = str(fd, "token") || null;
@@ -61,6 +72,7 @@ export async function replySupportTicket(_: FormState, fd: FormData): Promise<Fo
 
 /** Close or reopen a request (staff can also mark it as waiting on the person). */
 export async function setSupportStatus(fd: FormData) {
+  if (!readForm(fd, Status).ok) return;
   const supabase = await createClient();
   const back = str(fd, "back");
   const { error } = await supabase.rpc("support_set_status", { p_ticket: str(fd, "ticket"), p_status: str(fd, "status"), p_token: str(fd, "token") || null });

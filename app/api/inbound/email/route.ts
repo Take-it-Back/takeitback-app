@@ -4,6 +4,8 @@ import { analyzeCase } from "@/lib/analyzeCase";
 import { logError } from "@/lib/limits";
 import { sendEmail } from "@/lib/email";
 import { forwardReceivedEmail } from "@/lib/emails/templates";
+import { readJson } from "@/lib/validate";
+import { z } from "zod";
 
 // Inbound email (Postmark inbound webhook format). Each person forwards bills to <their token>@<INBOUND_DOMAIN>.
 export const maxDuration = 60;
@@ -48,7 +50,12 @@ export async function POST(request: Request) {
   if (!authorized(request)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const adminKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!adminKey) return NextResponse.json({ error: "Not configured" }, { status: 503 });
-  const msg = (await request.json().catch(() => ({}))) as Inbound;
+  const parsed = await readJson(request, z.object({ From: z.string().max(500).optional(), Subject: z.string().max(2000).optional(), TextBody: z.string().max(200000).optional(),
+    MailboxHash: z.string().max(200).optional(), OriginalRecipient: z.string().max(500).optional(),
+    ToFull: z.array(z.object({ Email: z.string().max(500).optional(), MailboxHash: z.string().max(200).optional() }).passthrough()).max(50).optional(),
+    Attachments: z.array(z.object({}).passthrough()).max(20).optional() }).passthrough());
+  if (!parsed.ok) return parsed.response;
+  const msg = parsed.data as Inbound;
   const token = tokenFrom(msg);
   if (!token) return NextResponse.json({ ok: true, skipped: "no recipient token" });
 

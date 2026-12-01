@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { stripe, stripeConfigured } from "@/lib/stripe";
 import { PRICES, TRIAL_DAYS, TRIAL_PLAN, getPlan, renewalTerms } from "@/lib/plan";
+import { readForm } from "@/lib/validate";
+import { z } from "zod";
 
 export async function POST(request: Request) {
   const origin = new URL(request.url).origin;
@@ -13,6 +15,7 @@ export async function POST(request: Request) {
   if (!stripeConfigured()) return NextResponse.redirect(`${origin}/app/upgrade?error=billing`, { status: 303 });
 
   const form = await request.formData();
+  if (!readForm(form, z.object({ plan: z.enum(["monthly", "yearly"]).optional(), agree: z.string().max(10).optional() }).passthrough()).ok) return NextResponse.redirect(`${origin}/app/upgrade`, { status: 303 });
   const which = form.get("plan") === "yearly" ? "yearly" : "monthly";
   const price = PRICES[which];
   const plan = await getPlan(supabase, user.id);

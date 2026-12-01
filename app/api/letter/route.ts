@@ -6,6 +6,8 @@ import type { CaseRow } from "@/lib/types";
 import { getCasePremium } from "@/lib/plan";
 import { stateContext } from "@/lib/stateLaw";
 import { logError, recordAiCall, useAi } from "@/lib/limits";
+import { readJson } from "@/lib/validate";
+import { z } from "zod";
 
 export const maxDuration = 60;
 
@@ -18,12 +20,9 @@ export async function POST(request: Request) {
   const { data: consent } = await supabase.from("profiles").select("health_consent_at").eq("id", user.id).maybeSingle();
   if (!consent?.health_consent_at) return NextResponse.json({ error: "Please agree to how we use AI and handle health information first. You'll see the agreement when you scan a document.", consent: true }, { status: 403 });
 
-  const { caseId, kind = "dispute", instructions = "", target = "" } = (await request.json().catch(() => ({}))) as {
-    caseId?: string;
-    kind?: string;
-    instructions?: string;
-    target?: string;
-  };
+  const body = await readJson(request, z.object({ caseId: z.string().uuid().optional(), kind: z.string().max(40).default("dispute"), instructions: z.string().max(4000).default(""), target: z.string().max(300).default("") }));
+  if (!body.ok) return body.response;
+  const { caseId, kind, instructions, target } = body.data;
   if (!caseId) return NextResponse.json({ error: "Missing case." }, { status: 400 });
   if (!kindInfo(kind)) return NextResponse.json({ error: "Unknown letter type." }, { status: 400 });
   if (!(await getCasePremium(supabase, user.id, caseId)))

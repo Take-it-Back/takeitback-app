@@ -3,6 +3,8 @@ import { createClient } from "@supabase/supabase-js";
 import { notifyCustomerReply, notifyNewTicket } from "@/lib/support";
 import { publishableKey, supabaseUrl } from "@/lib/supabase/keys";
 import { privileged } from "@/lib/supabase/privileged";
+import { readJson } from "@/lib/validate";
+import { z } from "zod";
 
 // Email sent to any @takeitback.app address arrives here from Resend (webhook event "email.received").
 // The webhook only names the email; we fetch it from Resend with our own key, so a forged call can't inject anything.
@@ -40,7 +42,9 @@ function newText(r: Received) {
 export async function POST(request: Request) {
   const key = process.env.RESEND_API_KEY;
   if (!key || !process.env.BILLING_SECRET) return NextResponse.json({ ok: true, skipped: "not configured" });
-  const event = (await request.json().catch(() => ({}))) as { type?: string; data?: { email_id?: string; id?: string } };
+  const parsed = await readJson(request, z.object({ type: z.string().max(100).optional(), data: z.object({ email_id: z.string().max(200).optional(), id: z.string().max(200).optional() }).passthrough().optional() }).passthrough());
+  if (!parsed.ok) return parsed.response;
+  const event = parsed.data;
   if (event.type !== "email.received") return NextResponse.json({ ok: true, skipped: "other event" });
   const emailId = event.data?.email_id || event.data?.id;
   if (!emailId || !/^[\w-]{8,64}$/.test(emailId)) return NextResponse.json({ ok: true, skipped: "no email id" });

@@ -12,12 +12,22 @@ import { sendEmail } from "./email";
 import { serverTrack } from "./server-events";
 import { helperInviteEmail } from "./emails/templates";
 import { logError } from "./limits";
+import { z } from "zod";
+import { zId } from "@/lib/validate";
+// Every action checks its inputs with zod before touching the database.
+const LetterFields = z.object({ body: z.string().max(50000), subject: z.string().max(300), recipient: z.string().max(300) });
+function checkIds(...values: string[]) {
+  for (const v of values) if (!zId.safeParse(v).success) throw new Error("That link doesn't look right.");
+}
+
 
 async function ctx() {
   return requireUser();
 }
 
 export async function saveLetter(letterId: string, fields: { body: string; subject: string; recipient: string }) {
+  checkIds(letterId);
+  fields = LetterFields.parse(fields);
   const { supabase } = await ctx();
   const { data, error } = await supabase.from("letters").update(fields).eq("id", letterId).select("id");
   // Row security can quietly skip the update (for example a helper who was removed); report that too.
@@ -26,6 +36,9 @@ export async function saveLetter(letterId: string, fields: { body: string; subje
 }
 
 export async function markLetterSent(letterId: string, method: string, sentDate: string) {
+  checkIds(letterId);
+  method = z.string().max(40).parse(method);
+  sentDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).or(z.literal("")).parse(sentDate);
   const { supabase, user } = await ctx();
   const { data: letter, error } = await supabase
     .from("letters")
@@ -48,6 +61,7 @@ export async function markLetterSent(letterId: string, method: string, sentDate:
 }
 
 export async function logCall(caseId: string, formData: FormData) {
+  checkIds(caseId);
   const { supabase, user } = await ctx();
   const rep = String(formData.get("rep") || "").trim().slice(0, 120);
   const ref = String(formData.get("ref") || "").trim().slice(0, 80);
@@ -63,6 +77,7 @@ export async function logCall(caseId: string, formData: FormData) {
 }
 
 export async function inviteHelper(caseId: string, formData: FormData) {
+  checkIds(caseId);
   const { supabase, user } = await ctx();
   const email = String(formData.get("email") || "").trim().toLowerCase();
   const back = `/app/cases/${caseId}/share`;
@@ -87,6 +102,7 @@ export async function inviteHelper(caseId: string, formData: FormData) {
 }
 
 export async function removeHelper(shareId: string, caseId: string) {
+  checkIds(shareId, caseId);
   const { supabase, user } = await ctx();
   const { data: s } = await supabase.from("case_shares").select("helper_id").eq("id", shareId).maybeSingle();
   await supabase.from("case_shares").delete().eq("id", shareId);
@@ -151,6 +167,7 @@ export async function createDemoCase() {
 }
 
 export async function addNote(caseId: string, formData: FormData) {
+  checkIds(caseId);
   const { supabase, user } = await ctx();
   const title = String(formData.get("title") || "").trim();
   const detail = String(formData.get("detail") || "").trim();
@@ -161,12 +178,15 @@ export async function addNote(caseId: string, formData: FormData) {
 }
 
 export async function toggleDeadline(id: string, done: boolean) {
+  checkIds(id);
+  done = z.boolean().parse(done);
   const { supabase } = await ctx();
   await supabase.from("deadlines").update({ done }).eq("id", id);
   revalidatePath("/app", "layout");
 }
 
 export async function updateDeadline(id: string, formData: FormData) {
+  checkIds(id);
   const { supabase } = await ctx();
   const due = String(formData.get("due_date") || "");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(due)) return;
@@ -175,6 +195,7 @@ export async function updateDeadline(id: string, formData: FormData) {
 }
 
 export async function addDeadline(caseId: string, formData: FormData) {
+  checkIds(caseId);
   const { supabase, user } = await ctx();
   const title = String(formData.get("title") || "").trim();
   const due = String(formData.get("due_date") || "");
@@ -186,12 +207,15 @@ export async function addDeadline(caseId: string, formData: FormData) {
 }
 
 export async function setCaseStatus(caseId: string, status: string) {
+  checkIds(caseId);
+  status = z.string().regex(/^[a-z_]{1,30}$/).parse(status);
   const { supabase } = await ctx();
   await supabase.from("cases").update({ status }).eq("id", caseId);
   revalidatePath("/app", "layout");
 }
 
 export async function closeCase(caseId: string, formData: FormData) {
+  checkIds(caseId);
   const { supabase, user } = await ctx();
   const outcome = String(formData.get("outcome") || "won");
   const amount = Number(String(formData.get("amount") || "").replace(/[^0-9.]/g, "")) || null;
@@ -204,6 +228,7 @@ export async function closeCase(caseId: string, formData: FormData) {
 }
 
 export async function updateCaseBasics(caseId: string, formData: FormData) {
+  checkIds(caseId);
   const { supabase } = await ctx();
   const amount = Number(String(formData.get("amount_at_stake") || "").replace(/[^0-9.]/g, "")) || null;
   await supabase
@@ -218,6 +243,7 @@ export async function updateCaseBasics(caseId: string, formData: FormData) {
 }
 
 export async function setCaseLaw(caseId: string, formData: FormData) {
+  checkIds(caseId);
   const { supabase } = await ctx();
   const state = String(formData.get("user_state") || "").slice(0, 40);
   const lp = String(formData.get("last_payment_on") || "");
@@ -248,6 +274,7 @@ export async function withdrawHealthConsent() {
 }
 
 export async function shareWin(caseId: string) {
+  checkIds(caseId);
   const { supabase } = await ctx();
   const { data: c } = await supabase.from("cases").select("category, outcome_amount, status").eq("id", caseId).maybeSingle();
   if (!c || !["won", "settled"].includes(c.status)) return;
@@ -256,12 +283,14 @@ export async function shareWin(caseId: string) {
 }
 
 export async function unshareWin(caseId: string) {
+  checkIds(caseId);
   const { supabase } = await ctx();
   await supabase.from("wins").delete().eq("case_id", caseId);
   revalidatePath(`/app/cases/${caseId}/won`);
 }
 
 export async function deleteCase(caseId: string) {
+  checkIds(caseId);
   const { supabase } = await ctx();
   const { data: docs } = await supabase.from("documents").select("storage_path").eq("case_id", caseId);
   if (docs?.length) await supabase.storage.from("case-files").remove(docs.map((d) => d.storage_path));
