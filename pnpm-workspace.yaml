@@ -3,3 +3,5 @@ packages:
   - "packages/*"
 onlyBuiltDependencies:
   - sharp
+overrides:
+  cross-spawn: ">=7.1.0 <8"
