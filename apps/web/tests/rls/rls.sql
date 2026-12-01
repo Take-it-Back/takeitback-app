@@ -17,9 +17,11 @@ declare
   -- Tables a signed-out visitor must never read a row from.
   private_tables text[] := array['cases','profiles','letters','documents','deadlines','events','sends','case_passes',
     'case_shares','support_tickets','support_messages','device_tokens','push_subscriptions','ai_usage','ai_calls',
-    'app_errors','app_waitlist','agency_leads','roadmap_items','portfolio_goals','portfolio_issues','portfolio_messages','portfolio_plan'];
+    'app_errors','app_waitlist','agency_leads','roadmap_items','portfolio_goals','portfolio_issues','portfolio_messages','portfolio_plan',
+    'admin_roles','admin_audit_log','app_daily_metrics','product_events','campaigns','marketing_spend_daily'];
   -- Server-only tables: RLS on with no policy (deny-all to the API). Read only with the secret key.
-  server_only text[] := array['agency_leads','roadmap_items','portfolio_goals','portfolio_issues','portfolio_messages','portfolio_plan'];
+  server_only text[] := array['agency_leads','roadmap_items','portfolio_goals','portfolio_issues','portfolio_messages','portfolio_plan',
+    'admin_roles','admin_audit_log','app_daily_metrics','product_events','campaigns','marketing_spend_daily'];
   -- Tables where more than one SELECT policy is intended (owner plus helpers or case owner).
   multi_select_ok text[] := array['cases','deadlines','documents','events','letters','case_shares'];
   -- SECURITY DEFINER functions a signed-out caller may run. Each one checks BILLING_SECRET, a guest token, or is public on purpose.
@@ -56,7 +58,7 @@ begin
   end loop;
 
   if exists (select 1 from pg_extension e where e.extname = 'pg_net' and e.extnamespace = 'public'::regnamespace) then
-    fails := fails || 'pg_net is installed in the public schema';
+    fails := array_append(fails, 'pg_net is installed in the public schema');
   end if;
 
   -- 2. Two test users (rolled back at the end) ---------------------------------
@@ -70,49 +72,49 @@ begin
   insert into public.cases (user_id, title) values (a, 'RLS test') returning id into a_case;
   insert into public.deadlines (case_id, user_id, title, due_date) values (a_case, a, 'RLS test', current_date + 7);
   select count(*) into n from public.cases where id = a_case;
-  if n <> 1 then fails := fails || 'user A cannot see their own case'; end if;
+  if n <> 1 then fails := array_append(fails, 'user A cannot see their own case'); end if;
 
   -- A cannot give themselves Premium.
   begin
     update public.profiles set plan = 'premium', plan_status = 'active' where id = a;
-    fails := fails || 'user A could change their own plan';
+    fails := array_append(fails, 'user A could change their own plan');
   exception when insufficient_privilege then null;
   end;
   begin
     update public.profiles set is_admin = true where id = a;
-    fails := fails || 'user A could make themselves an admin';
+    fails := array_append(fails, 'user A could make themselves an admin');
   exception when insufficient_privilege then null;
   end;
 
   -- A cannot create a case for B.
   begin
     insert into public.cases (user_id, title) values (b, 'RLS test');
-    fails := fails || 'user A created a case owned by user B';
+    fails := array_append(fails, 'user A created a case owned by user B');
   exception when others then null;
   end;
 
   -- User B sees nothing of A's.
   perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
   select count(*) into n from public.cases where id = a_case;
-  if n <> 0 then fails := fails || 'user B can read user A''s case'; end if;
+  if n <> 0 then fails := array_append(fails, 'user B can read user A''s case'); end if;
   select count(*) into n from public.deadlines where case_id = a_case;
-  if n <> 0 then fails := fails || 'user B can read user A''s deadlines'; end if;
+  if n <> 0 then fails := array_append(fails, 'user B can read user A''s deadlines'); end if;
   select count(*) into n from public.profiles where id = a;
-  if n <> 0 then fails := fails || 'user B can read user A''s profile'; end if;
+  if n <> 0 then fails := array_append(fails, 'user B can read user A''s profile'); end if;
   update public.cases set title = 'changed by B' where id = a_case;
   get diagnostics n = row_count;
-  if n <> 0 then fails := fails || 'user B changed user A''s case'; end if;
+  if n <> 0 then fails := array_append(fails, 'user B changed user A''s case'); end if;
   delete from public.cases where id = a_case;
   get diagnostics n = row_count;
-  if n <> 0 then fails := fails || 'user B deleted user A''s case'; end if;
+  if n <> 0 then fails := array_append(fails, 'user B deleted user A''s case'); end if;
   begin
     insert into public.letters (case_id, user_id, body) values (a_case, b, 'x');
-    fails := fails || 'user B added a letter to user A''s case';
+    fails := array_append(fails, 'user B added a letter to user A''s case');
   exception when others then null;
   end;
   begin
     perform public.admin_overview();
-    fails := fails || 'a normal user ran admin_overview';
+    fails := array_append(fails, 'a normal user ran admin_overview');
   exception when others then null;
   end;
 
