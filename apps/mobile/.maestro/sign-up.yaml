@@ -1,0 +1,11 @@
+appId: app.takeitback
+---
+- launchApp: { clearState: true }
+- tapOn: "Create account"
+- tapOn: "Email"
+- inputText: "e2e+${MAESTRO_RUN}@${E2E_EMAIL_DOMAIN}"
+- tapOn: "Password"
+- inputText: "E2e-${MAESTRO_RUN}-pass"
+- tapOn: "I'm 18 or older and agree to the Terms and Privacy Policy."
+- tapOn: { text: "Create account", index: 1 }
+- assertVisible: "Check your email to confirm your account, then sign in."

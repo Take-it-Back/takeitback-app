@@ -24,10 +24,10 @@ jobs:
     timeout-minutes: 60
     env:
       # Folder that holds capacitor.config.ts, android/ and ios/. "." today; "apps/web" after the monorepo move.
-      APP_DIR: ${{ vars.MOBILE_APP_DIR || '.' }}
+      APP_DIR: ${{ vars.MOBILE_APP_DIR || 'apps/web' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - name: Install

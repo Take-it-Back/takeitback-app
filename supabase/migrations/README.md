@@ -1,8 +1,8 @@
-# Database
+# Database migrations
 
-Most of the schema was applied directly to the Supabase project before migrations were kept here.
-From 9 Nov 2026 every change is saved in this folder as `<timestamp>_<name>.sql` on the day it is applied.
-`supabase/pending/` holds changes that are written but must not be applied yet (each file says when).
+`20261201180000_baseline.sql` rebuilds the whole public and private schemas (tables, keys, functions, triggers,
+row-level security, grants, storage bucket) on a fresh Supabase. It was generated from production on 1 Dec 2026.
+Every change after that goes in a new `<timestamp>_<name>.sql` here, applied to production the same day.
+Earlier change files are kept in `supabase/history/` for the record.
 
-Checks: `lib/database.types.ts` is generated from the live database and `tests/rls/rls.sql` tests row-level security.
-Both run in CI (`database` job) once the `SUPABASE_ACCESS_TOKEN` repo secret is set. See `scripts/db-checks.mjs`.
+Local copy: `supabase start`, then `scripts/db-local.sh rls` and `scripts/db-local.sh types`. CI runs both on every push.

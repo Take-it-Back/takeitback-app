@@ -12,8 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - name: Database and services
@@ -22,4 +22,4 @@ jobs:
           cat health.json; echo
           test "$code" = "200"
       - name: Every public page, share tags and private-page protection
-        run: node scripts/smoke.mjs https://www.takeitback.app
+        run: node apps/web/scripts/smoke.mjs https://www.takeitback.app
