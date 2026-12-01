@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { authOrigin } from "@/lib/authOrigin";
 
 export default function ChangeEmail({ current }: { current: string }) {
   const [open, setOpen] = useState(false);
@@ -17,7 +18,7 @@ export default function ChangeEmail({ current }: { current: string }) {
         e.preventDefault();
         setBusy(true);
         setMsg(null);
-        const { error } = await createClient().auth.updateUser({ email: email.trim() }, { emailRedirectTo: `${location.origin}/auth/callback?next=/app/you` });
+        const { error } = await createClient().auth.updateUser({ email: email.trim() }, { emailRedirectTo: `${authOrigin()}/auth/callback?next=/app/you` });
         setBusy(false);
         setMsg(error ? error.message : `Check ${email.trim()} (and ${current}) for a link to confirm the change.`);
       }}

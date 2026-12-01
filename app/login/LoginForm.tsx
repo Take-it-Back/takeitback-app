@@ -8,6 +8,7 @@ import { EVENTS, identify, track } from "@/lib/product-events";
 import { CtaButton } from "@/components/ui";
 import SocialSignIn from "@/components/SocialSignIn";
 import type { Providers } from "@/lib/authProviders";
+import { authOrigin } from "@/lib/authOrigin";
 
 export default function LoginForm({ providers }: { providers: Providers }) {
   const params = useSearchParams();
@@ -29,7 +30,7 @@ export default function LoginForm({ providers }: { providers: Providers }) {
     setError(null);
     setNotice(null);
     const supabase = createClient();
-    const origin = window.location.origin;
+    const origin = authOrigin();
     try {
       if (mode === "signup") {
         if (!adult) throw new Error("Please confirm you're 18 or older to create an account.");

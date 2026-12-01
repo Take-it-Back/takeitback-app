@@ -8,10 +8,10 @@ const config: CapacitorConfig = {
   appName: "Take it back",
   webDir: "mobile-shell",
   server: {
-    url: "https://www.takeitback.app/app",
+    url: "https://app.takeitback.app/app",
     errorPath: "index.html",
     // Pages that stay inside the app instead of opening Safari (mail/fax checkout, Supabase auth).
-    allowNavigation: ["takeitback.app", "www.takeitback.app", "checkout.stripe.com", "*.supabase.co"],
+    allowNavigation: ["takeitback.app", "www.takeitback.app", "app.takeitback.app", "checkout.stripe.com", "*.supabase.co"],
   },
   // Both apps add this to their browser user agent so the site knows it's running inside the app.
   appendUserAgent: "TakeItBackApp/1",

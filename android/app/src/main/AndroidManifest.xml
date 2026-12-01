@@ -30,6 +30,10 @@
                 <data android:scheme="https" android:host="www.takeitback.app" android:pathPrefix="/auth" />
                 <data android:scheme="https" android:host="www.takeitback.app" android:path="/login" />
                 <data android:scheme="https" android:host="www.takeitback.app" android:pathPrefix="/r/" />
+                <data android:scheme="https" android:host="app.takeitback.app" android:pathPrefix="/app" />
+                <data android:scheme="https" android:host="app.takeitback.app" android:pathPrefix="/auth" />
+                <data android:scheme="https" android:host="app.takeitback.app" android:path="/login" />
+                <data android:scheme="https" android:host="app.takeitback.app" android:pathPrefix="/r/" />
             </intent-filter>
         </activity>
 

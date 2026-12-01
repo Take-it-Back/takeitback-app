@@ -8,6 +8,8 @@
 	<array>
 		<string>applinks:www.takeitback.app</string>
 		<string>webcredentials:www.takeitback.app</string>
+		<string>applinks:app.takeitback.app</string>
+		<string>webcredentials:app.takeitback.app</string>
 	</array>
 	<key>com.apple.developer.applesignin</key>
 	<array>

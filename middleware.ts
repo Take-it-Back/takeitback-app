@@ -3,12 +3,23 @@ import { NextResponse, type NextRequest } from "next/server";
 import { publishableKey, supabaseUrl } from "@/lib/supabase/keys";
 
 const isAdminHost = (h: string | null) => (h ?? "").toLowerCase().startsWith("admin.");
+// www.takeitback.app is served by the takeitback-site project, which holds no server keys.
+// Signed-in pages, sign-in and support move to app.takeitback.app; API calls (webhooks, health, forms) are passed through to it.
+const SITE_HOSTS = new Set(["www.takeitback.app", "takeitback.app"]);
+const APP_ORIGIN = "https://app.takeitback.app";
+const APP_ONLY = (p: string) => p === "/login" || p.startsWith("/app") || p.startsWith("/auth/") || p === "/support" || p.startsWith("/support/") || p.startsWith("/r/");
 
 export async function middleware(request: NextRequest) {
   // admin.takeitback.app serves only the admin (Admin Dashboard Build Directions, Section 2):
   // "/" there is /app/admin, sign-in still works, and everything else is not found.
   const host = request.headers.get("host");
   const rawPath = request.nextUrl.pathname;
+  if (SITE_HOSTS.has((host ?? "").toLowerCase())) {
+    const target = new URL(rawPath + request.nextUrl.search, APP_ORIGIN);
+    if (rawPath.startsWith("/api/")) return NextResponse.rewrite(target);
+    if (APP_ONLY(rawPath)) return NextResponse.redirect(target, 307);
+  }
+  if (rawPath.startsWith("/api/")) return NextResponse.next();
   if (isAdminHost(host)) {
     if (rawPath === "/robots.txt") return new NextResponse("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain" } });
     if (rawPath !== "/login" && !rawPath.startsWith("/auth/") && !rawPath.startsWith("/app/admin")) {
@@ -71,5 +82,5 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   // Everything except static files, so the admin host can route its own paths.
-  matcher: ["/((?!_next/|api/|.*\\.(?:png|jpg|jpeg|svg|webp|ico|css|js|woff2?|txt|xml|json|webmanifest)$).*)", "/robots.txt"],
+  matcher: ["/((?!_next/|api/|.*\\.(?:png|jpg|jpeg|svg|webp|ico|css|js|woff2?|txt|xml|json|webmanifest)$).*)", "/robots.txt", "/api/:path*"],
 };

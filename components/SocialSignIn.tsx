@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { isNativeApp, nativePlatform } from "@/lib/native";
 import type { Providers } from "@/lib/authProviders";
+import { authOrigin } from "@/lib/authOrigin";
 
 const GOOGLE_IOS = process.env.NEXT_PUBLIC_GOOGLE_IOS_CLIENT_ID;
 const GOOGLE_WEB = process.env.NEXT_PUBLIC_GOOGLE_WEB_CLIENT_ID;
@@ -54,7 +55,7 @@ export default function SocialSignIn({ providers, next }: { providers: Providers
         const supabase = createClient();
         const { error } = await supabase.auth.signInWithOAuth({
           provider,
-          options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`, scopes: provider === "apple" ? "name email" : undefined },
+          options: { redirectTo: `${authOrigin()}/auth/callback?next=${encodeURIComponent(next)}`, scopes: provider === "apple" ? "name email" : undefined },
         });
         if (error) throw error;
         return; // the browser is on its way to Apple or Google
