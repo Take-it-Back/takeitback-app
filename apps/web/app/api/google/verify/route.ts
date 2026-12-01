@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { requestUser } from "@/lib/supabase/requestUser";
 import { playReady } from "@/lib/google";
 import { applyGoogleCasePass, applyGoogleSubscription } from "@/lib/googleBilling";
 import { readJson } from "@/lib/validate";
@@ -7,8 +7,7 @@ import { z } from "zod";
 
 // The Android app posts Google Play purchase tokens here after a purchase or "Restore purchases".
 export async function POST(request: Request) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { supabase, user } = await requestUser(request);
   if (!user) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
   if (!playReady()) return NextResponse.json({ error: "Google Play purchases aren't switched on yet." }, { status: 503 });
   const parsed = await readJson(request, z.object({ kind: z.string().max(40).optional(), purchaseToken: z.string().max(4096).optional(), caseId: z.string().uuid().optional() }));

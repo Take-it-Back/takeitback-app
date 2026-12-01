@@ -15,3 +15,9 @@ export const CASE_CATEGORIES = ["medical", "insurance", "landlord", "debt", "oth
 export type CaseCategory = (typeof CASE_CATEGORIES)[number];
 
 export const SUPPORT_STATUSES = ["open", "waiting", "closed"] as const;
+
+/** Store product ids (Apple and Google Play). Must match App Store Connect and Play Console. */
+export const STORE_PRODUCTS = {
+  apple: { monthly: "app.takeitback.premium.monthly", yearly: "app.takeitback.premium.yearly", casePass: "app.takeitback.casepass" },
+  google: { premium: "app.takeitback.premium", basePlans: { monthly: "monthly", yearly: "yearly" }, casePass: "app.takeitback.casepass" },
+} as const;

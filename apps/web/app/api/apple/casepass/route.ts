@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { requestUser } from "@/lib/supabase/requestUser";
 import { verifyTransaction } from "@/lib/apple";
 import { APPLE_CASE_PASS } from "@/lib/appleProducts";
 import { grantCasePass } from "@/lib/plan";
@@ -8,8 +8,7 @@ import { z } from "zod";
 
 // The iPhone app posts Apple's signed receipt for a case pass, with the case it's for.
 export async function POST(request: Request) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { supabase, user } = await requestUser(request);
   if (!user) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
   const body = await readJson(request, z.object({ jws: z.string().max(100000).optional(), caseId: z.string().uuid().optional() }));
   if (!body.ok) return body.response;

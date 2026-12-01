@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { requestUser } from "@/lib/supabase/requestUser";
 import { appleState, applyApple, verifyTransaction } from "@/lib/apple";
 import { readJson } from "@/lib/validate";
 import { z } from "zod";
@@ -7,8 +7,7 @@ import { z } from "zod";
 // The iPhone app posts Apple's signed transactions here after a purchase or "Restore purchases".
 // We check Apple's signature, make sure it belongs to this person, and save the subscription.
 export async function POST(request: Request) {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { supabase, user } = await requestUser(request);
   if (!user) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
 
   const parsed = await readJson(request, z.object({ jws: z.string().max(100000).optional() }));

@@ -1,0 +1,10 @@
+appId: app.takeitback
+---
+- launchApp
+- runFlow: sign-in.yaml
+- tapOn: "Account"
+- tapOn: "Open account"
+- tapOn: "Plan"
+- tapOn: "Premium yearly"
+# The store sheet is the system's; on a sandbox account confirm it, then:
+- assertVisible: { text: "Premium is on. Thank you.", optional: true }

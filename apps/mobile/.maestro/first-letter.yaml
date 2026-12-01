@@ -1,0 +1,8 @@
+appId: app.takeitback
+---
+- launchApp
+- runFlow: sign-in.yaml
+- assertVisible: "Your cases"
+- tapOn: { id: "case-row", index: 0, optional: true }
+- tapOn: "Letter"
+- assertVisible: "Open letter"

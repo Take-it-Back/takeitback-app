@@ -1,0 +1,58 @@
+# The Expo phone app (apps/mobile): type-check and bundle on every change. EAS builds run on demand once EXPO_TOKEN is set.
+name: Phone app (Expo)
+
+on:
+  push:
+    branches: [main]
+    paths: ["apps/mobile/**", "packages/**", ".github/workflows/mobile.yml"]
+  pull_request:
+    paths: ["apps/mobile/**", "packages/**", ".github/workflows/mobile.yml"]
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: "EAS build profile (development, preview, production)"
+        default: preview
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Type check
+        run: pnpm --filter @takeitback/mobile typecheck
+      - name: Bundle for Android and iPhone
+        working-directory: apps/mobile
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: https://uzogyqreputvggefnxiy.supabase.co
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_6cqN0tOTNMdmwoUQOmrRkQ_MV33gomh
+        run: npx expo export --platform android --platform ios --output-dir dist
+
+  eas:
+    if: github.event_name == 'workflow_dispatch'
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: EAS build (both platforms)
+        working-directory: apps/mobile
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        run: eas build --profile ${{ github.event.inputs.profile }} --platform all --non-interactive --no-wait

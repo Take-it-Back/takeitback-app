@@ -1,0 +1,20 @@
+{
+  "cli": { "version": ">= 16.0.0", "appVersionSource": "remote" },
+  "build": {
+    "base": {
+      "node": "24.11.0",
+      "pnpm": "10.20.0",
+      "env": {
+        "EXPO_PUBLIC_SUPABASE_URL": "https://uzogyqreputvggefnxiy.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_6cqN0tOTNMdmwoUQOmrRkQ_MV33gomh",
+        "EXPO_PUBLIC_POSTHOG_KEY": "phc_n8UZg3Q74nLoh4pjBwyuPyBnYh5peYuVQbZHn8MsrQF4",
+        "EXPO_PUBLIC_POSTHOG_HOST": "https://us.i.posthog.com",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://3824ec94607e1a31b2ab4cf23d5765e9@o4512392984657920.ingest.us.sentry.io/4512393022144512"
+      }
+    },
+    "development": { "extends": "base", "developmentClient": true, "distribution": "internal", "channel": "development", "env": { "EXPO_PUBLIC_ENV": "development" } },
+    "preview": { "extends": "base", "distribution": "internal", "channel": "preview", "env": { "EXPO_PUBLIC_ENV": "preview" } },
+    "production": { "extends": "base", "autoIncrement": true, "channel": "production", "env": { "EXPO_PUBLIC_ENV": "production" } }
+  },
+  "submit": { "production": {} }
+}
