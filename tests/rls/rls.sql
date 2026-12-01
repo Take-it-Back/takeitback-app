@@ -11,6 +11,9 @@ declare
   n bigint;
   fails text[] := '{}';
   t text;
+  real_user uuid;
+  truth bigint;
+  has_select boolean;
   -- Tables a signed-out visitor must never read a row from.
   private_tables text[] := array['cases','profiles','letters','documents','deadlines','events','sends','case_passes',
     'case_shares','support_tickets','support_messages','device_tokens','push_subscriptions','ai_usage','ai_calls',
@@ -125,6 +128,45 @@ begin
   end loop;
 
   execute 'reset role';
+
+  -- 4. Every table with a user_id column, against real data --------------------
+  -- For each table: the owner sees exactly their own rows (or none, for write-only logs), another user sees none,
+  -- and a signed-out visitor sees none. Uses the account with the most rows; read only.
+  select user_id into real_user from public.cases where not is_demo group by user_id order by count(*) desc limit 1;
+  if real_user is not null then
+    for t in select c.table_name from information_schema.columns c join pg_class k on k.relname = c.table_name and k.relnamespace = 'public'::regnamespace and k.relkind = 'r'
+             where c.table_schema = 'public' and c.column_name = 'user_id' and c.table_name <> 'wins' order by 1 loop
+      execute format('select count(*) from public.%I where user_id = $1', t) into truth using real_user;
+      select exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = t and p.cmd in ('SELECT','ALL') and 'authenticated' = any(p.roles)) into has_select;
+      -- the owner
+      perform set_config('request.jwt.claims', json_build_object('sub', real_user, 'role', 'authenticated')::text, true);
+      perform set_config('role', 'authenticated', true);
+      begin
+        execute format('select count(*) from public.%I where user_id = $1', t) into n using real_user;
+        if has_select and n <> truth then fails := fails || format('%s: the owner sees %s of their %s rows', t, n, truth); end if;
+        if not has_select and n <> 0 then fails := fails || format('%s: write-only table is readable', t); end if;
+      exception when insufficient_privilege then
+        if has_select then fails := fails || format('%s: the owner cannot read their rows', t); end if;
+      end;
+      -- another user
+      perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
+      begin
+        execute format('select count(*) from public.%I where user_id = $1', t) into n using real_user;
+        if n <> 0 then fails := fails || format('%s: another user sees %s rows', t, n); end if;
+      exception when insufficient_privilege then null;
+      end;
+      -- signed out
+      perform set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true);
+      perform set_config('role', 'anon', true);
+      begin
+        execute format('select count(*) from public.%I where user_id = $1', t) into n using real_user;
+        if n <> 0 then fails := fails || format('%s: signed-out visitor sees %s rows', t, n); end if;
+      exception when insufficient_privilege then null;
+      end;
+      execute 'reset role';
+    end loop;
+  end if;
+
   if array_length(fails, 1) is null then
     raise exception 'RLS_OK';
   else
