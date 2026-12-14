@@ -15,35 +15,37 @@ jobs:
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || vars.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'ci-placeholder' }}
       NEXT_PUBLIC_SITE_URL: https://www.takeitback.app
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: npm
-      - run: npm ci
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Lint
+        run: pnpm lint
       - name: Type check
-        run: npx tsc --noEmit
+        run: pnpm typecheck
       - name: Unit tests
-        run: npm test
-      - name: Dependency audit (production, high and above)
-        run: npm audit --omit=dev --audit-level=critical
+        run: pnpm test
+      - name: Dependency audit (production, critical)
+        run: pnpm audit --prod --audit-level critical
       - name: Build
-        run: npm run build
+        run: pnpm build
 
   database:
-    # Generated types must match the live database, and row-level security must hold.
-    # Both need the SUPABASE_ACCESS_TOKEN repo secret; until it is added they print a notice and pass.
+    # Builds a local Supabase from supabase/migrations, then checks that the committed types match it
+    # and that row-level security holds (tests/rls: two users, a signed-out visitor, every user-owned table, function access).
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    env:
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      SUPABASE_PROJECT_REF: uzogyqreputvggefnxiy
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: supabase/setup-cli@v1
         with:
-          node-version: 24
-      - name: Types drift check
-        run: node scripts/db-checks.mjs types
+          version: 3.5.0
+      - name: Start a local Supabase from the migrations
+        run: supabase start -x studio,imgproxy,mailpit,realtime,edge-runtime,logflare,vector,supavisor,postgres-meta
       - name: Row-level security tests
-        run: node scripts/db-checks.mjs rls
+        run: bash scripts/db-local.sh rls
+      - name: Types drift check
+        run: bash scripts/db-local.sh types
