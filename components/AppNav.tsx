@@ -4,6 +4,9 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Arrow, Avatar, Logo } from "./ui";
 
+// Admin pages have their own nav (components/AdminNav.tsx).
+const inAdmin = (path: string) => path === "/app/admin" || path.startsWith("/app/admin/");
+
 const I = {
   home: <path d="M3 10.5L12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
   cases: <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />,
@@ -24,13 +27,14 @@ const scanIcon = <><path d="M4 8V6a2 2 0 0 1 2-2h2" /><path d="M16 4h2a2 2 0 0 1
 export function TabBar() {
   const path = usePathname();
   const on = (p: string) => (p === "/app" ? path === "/app" : path.startsWith(p));
+  if (inAdmin(path)) return null;
   return (
     <nav aria-label="Main" className="tabbar">
       <Link href="/app" className={on("/app") ? "on" : ""}><Icon d={I.home} />Home</Link>
       <Link href="/app/cases" className={on("/app/cases") ? "on" : ""}><Icon d={I.cases} />Cases</Link>
       <Link href="/app/scan" aria-label="Scan a document" className="scan"><Icon d={scanIcon} size={24} /></Link>
       <Link href="/app/dates" className={on("/app/dates") ? "on" : ""}><Icon d={I.dates} />Dates</Link>
-      <Link href="/app/tools" className={["/app/tools", "/app/you", "/app/help", "/app/support", "/app/upgrade", "/app/admin"].some(on) ? "on" : ""}><Icon d={I.more} />More</Link>
+      <Link href="/app/tools" className={["/app/tools", "/app/you", "/app/help", "/app/support", "/app/upgrade"].some(on) ? "on" : ""}><Icon d={I.more} />More</Link>
     </nav>
   );
 }
@@ -39,6 +43,7 @@ export function SideBar({ name, counts, admin = false }: { name: string; counts:
   const path = usePathname();
   const params = useSearchParams();
   const cat = params.get("c");
+  if (inAdmin(path)) return null;
   const link = (href: string, label: string, active: boolean, extra?: React.ReactNode) => (
     <Link href={href} className={`side-link${active ? " on" : ""}`}>{extra}{label}</Link>
   );
@@ -63,7 +68,7 @@ export function SideBar({ name, counts, admin = false }: { name: string; counts:
         {link("/app/tools", "Tools", path.startsWith("/app/tools"))}
         {link("/app/help", "Get real help", path.startsWith("/app/help"))}
         {link("/app/support", "Contact support", path.startsWith("/app/support"))}
-        {admin && link("/app/admin", "Admin", path.startsWith("/app/admin"))}
+        {admin && link("/app/admin", "Admin", false)}
       </nav>
       <Link href="/app/you" className="row g12" style={{ marginTop: "auto", borderTop: "1px solid #EBEBEB", padding: "16px 8px 0", textDecoration: "none" }}>
         <Avatar size={36} />

@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/supabase/server";
 import { requireAdminRole } from "@/lib/adminRole";
+import { adminLinks } from "@/lib/adminNav";
 import { CATEGORY_INFO, STATUS_INFO } from "@/lib/rules";
 import { money, shortDate } from "@/lib/format";
 import type { Category, CaseStatus } from "@/lib/types";
@@ -23,7 +24,7 @@ const AI_AREA: Record<string, string> = { analyze: "Scan", reply: "Reply read", 
 
 export default async function AdminPage() {
   const { supabase } = await requireUser();
-  await requireAdminRole(supabase);
+  const { role } = await requireAdminRole(supabase);
   const [{ data, error }, { data: costs }, { data: support }] = await Promise.all([supabase.rpc("admin_overview"), supabase.rpc("admin_ai_costs"), supabase.rpc("support_admin_list", { p_status: "open" })]);
   const openSupport = (support as { counts?: { open?: number } } | null)?.counts?.open ?? 0;
   // Estimated AI cost: token counts are exact; the per-million prices are settings (AI_PRICE_IN / AI_PRICE_OUT, in dollars).
@@ -59,7 +60,13 @@ export default async function AdminPage() {
     <main id="main" className="app-main wide">
       <div className="page-head" style={{ flexWrap: "wrap" }}>
         <h1 className="page-title">Admin</h1>
-        <span className="row wrap g8"><Link href="/app/admin/support" className="btn-plain" style={openSupport ? { background: "#1A1A1A", color: "#fff", borderColor: "#1A1A1A" } : undefined}>Support inbox{openSupport ? ` · ${openSupport} waiting` : ""}</Link><Link href="/status" className="btn-plain">Status</Link><Link href="/app/admin/rules" className="btn-plain">State rules review</Link><Link href="/app/admin/emails" className="btn-plain">Emails</Link><Link href="/app/admin/marketing" className="btn-plain">Marketing</Link><Link href="/app/admin/team" className="btn-plain">Team</Link><span className="tag tag-orange">Only admins see this</span></span>
+        <span className="row wrap g8">
+          {adminLinks(role).filter((l) => l.href !== "/app/admin").map((l) => {
+            const waiting = l.href === "/app/admin/support" && openSupport > 0;
+            return <Link key={l.href} href={l.href} className="btn-plain" style={waiting ? { background: "#1A1A1A", color: "#fff", borderColor: "#1A1A1A" } : undefined}>{l.label}{waiting ? ` · ${openSupport} waiting` : ""}</Link>;
+          })}
+          <span className="tag tag-orange">Only admins see this</span>
+        </span>
       </div>
 
       <div className="stack g20">
@@ -184,7 +191,7 @@ export default async function AdminPage() {
             {!(o.errors || []).length && <p className="muted" style={{ margin: "8px 0 0" }}>No errors logged.</p>}
           </div>
         </section>
-        <p className="muted small">Case contents and files stay private to each user; this page shows counts, categories and dates only, never case titles, amounts or documents. <Link href="/app">Back to your cases</Link></p>
+        <p className="muted small">Case contents and files stay private to each user; this page shows counts, categories and dates only, never case titles, amounts or documents.</p>
       </div>
     </main>
   );

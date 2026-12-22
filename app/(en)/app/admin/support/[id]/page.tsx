@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/supabase/server";
 import { requireAdminRole } from "@/lib/adminRole";
+import { SUPPORT_VIEW_ROLES, SUPPORT_WRITE_ROLES } from "@/lib/adminNav";
 import SupportThread, { StatusTag, type SupportMessage } from "@/components/SupportThread";
 import { SupportReply } from "@/components/Support";
 import { setSupportStatus } from "@/lib/supportActions";
@@ -16,7 +17,8 @@ export default async function AdminSupportThread({ params }: { params: Promise<{
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const { supabase } = await requireUser();
-  await requireAdminRole(supabase);
+  const { role } = await requireAdminRole(supabase, SUPPORT_VIEW_ROLES);
+  const canWrite = SUPPORT_WRITE_ROLES.includes(role);
   const { data } = await supabase.rpc("support_admin_thread", { p_ticket: id });
   if (!data) notFound();
   const t = data as Ticket;
@@ -40,13 +42,17 @@ export default async function AdminSupportThread({ params }: { params: Promise<{
           </span>
         </div>
         <SupportThread messages={t.messages} staffView />
-        <SupportReply ticket={t.id} back={back} staff />
-        <div className="row wrap g8">
-          {t.status !== "closed" && statusButton("closed", "Close")}
-          {t.status !== "open" && statusButton("open", "Mark waiting on us")}
-          {t.status === "open" && statusButton("waiting", "Mark waiting on them")}
-        </div>
-        <p className="muted small" style={{ margin: 0 }}>Never ask for passwords or full card numbers. Don&apos;t give legal advice; point people to legal aid for court dates and lawsuits.</p>
+        {canWrite ? (
+          <>
+            <SupportReply ticket={t.id} back={back} staff />
+            <div className="row wrap g8">
+              {t.status !== "closed" && statusButton("closed", "Close")}
+              {t.status !== "open" && statusButton("open", "Mark waiting on us")}
+              {t.status === "open" && statusButton("waiting", "Mark waiting on them")}
+            </div>
+            <p className="muted small" style={{ margin: 0 }}>Never ask for passwords or full card numbers. Don&apos;t give legal advice; point people to legal aid for court dates and lawsuits.</p>
+          </>
+        ) : <p className="muted small" style={{ margin: 0 }}>Your role is read only, so you can&apos;t reply or change the status.</p>}
       </div>
     </main>
   );

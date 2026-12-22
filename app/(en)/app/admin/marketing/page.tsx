@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/supabase/server";
 import { requireAdminRole } from "@/lib/adminRole";
+import { MARKETING_VIEW_ROLES } from "@/lib/adminNav";
 import { ImportSpend, NewCampaign } from "./Forms";
 
 export const metadata: Metadata = { title: "Marketing", robots: { index: false } };
@@ -29,7 +30,7 @@ const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "â€
 
 export default async function MarketingPage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
   const { supabase } = await requireUser();
-  const { role } = await requireAdminRole(supabase, ["owner", "admin", "marketing", "readonly"]);
+  const { role } = await requireAdminRole(supabase, MARKETING_VIEW_ROLES);
   const sp = await searchParams;
   const days = RANGES.includes(Number(sp.days) as (typeof RANGES)[number]) ? Number(sp.days) : 30;
   const { data, error } = await supabase.rpc("admin_marketing", { p_days: days });
