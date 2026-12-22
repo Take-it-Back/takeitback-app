@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta } from "@/lib/seo";
+import { pageMeta, JsonLd, breadcrumbs, SITE_NAME, SITE_URL } from "@/lib/seo";
 
 export const metadata: Metadata = pageMeta({
   title: "Delete your account",
@@ -11,6 +11,11 @@ const H2 = { fontSize: 26, margin: "16px 0 0" } as const;
 
 export default function DeleteAccountPage() {
   return (
+    <>
+    <JsonLd data={[
+      { "@type": "WebPage", "@id": `${SITE_URL}/delete-account#page`, url: `${SITE_URL}/delete-account`, name: "Delete your account", description: "How to delete your Take it back account and all of your data, in the app or by email.", inLanguage: "en-US", isPartOf: { "@type": "WebSite", name: SITE_NAME, url: SITE_URL }, publisher: { "@id": `${SITE_URL}/#org` } },
+      breadcrumbs([["Home", "/"], ["Delete your account", "/delete-account"]]),
+    ]} />
     <main id="main" className="stack g16" style={{ maxWidth: 720, margin: "0 auto", padding: "72px 24px 96px", fontSize: 16, lineHeight: 1.65 }}>
       <span className="eyebrow">Your data</span>
       <h1 className="h-l">Delete your <em className="o">account</em></h1>
@@ -34,5 +39,6 @@ export default function DeleteAccountPage() {
       <h2 className="serif" style={H2}>What we keep</h2>
       <p>Payment records our payment processors must keep by law (for example for taxes and fraud prevention), and anonymous counts that can&apos;t be tied back to you.</p>
     </main>
+    </>
   );
 }
