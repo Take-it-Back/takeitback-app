@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta, JsonLd, breadcrumbs, faqPage, ORG, APP_LD } from "@/lib/seo";
+import { pageMeta, JsonLd, breadcrumbs, faqPage, ORG, APP_LD, SITE_NAME, SITE_URL } from "@/lib/seo";
 import { CtaBand } from "@/components/site";
 import { PageHead } from "@/components/Faq";
 import { Phone } from "@/components/screens";
@@ -17,6 +17,11 @@ const PROMISES: [string, string][] = [
 export default function AboutPage() {
   return (
     <main id="main">
+      <JsonLd data={[
+        { "@type": "AboutPage", "@id": `${SITE_URL}/about#page`, url: `${SITE_URL}/about`, name: "About us: on your side against unfair bills", description: "Why we built Take it back for people fighting hospitals, insurers, landlords and debt collectors, and the promises we keep: plain words, no cut of your savings, privacy first.", inLanguage: "en-US", isPartOf: { "@type": "WebSite", name: SITE_NAME, url: SITE_URL }, about: { "@id": `${SITE_URL}/#org` }, publisher: { "@id": `${SITE_URL}/#org` } },
+        ORG,
+        breadcrumbs([["Home", "/"], ["About", "/about"]]),
+      ]} />
       <PageHead eyebrow="About" title="The system counts on you" italic="giving up" after="." />
       <section className="wrap-1200 row wrap" style={{ paddingTop: 40, gap: 56, alignItems: "flex-start" }}>
         <div className="stack g16" style={{ flex: "1 1 460px" }}>

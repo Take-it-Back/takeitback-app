@@ -1,0 +1,51 @@
+# Take it back
+
+> Take it back helps people fight unfair medical bills, insurance denials, landlord notices and debt collection letters. Snap a photo of the bill, denial or notice, get your rights explained in plain words, get a ready-to-send letter, and keep every deadline tracked until it is settled. Free to start.
+
+Take it back is built by Squared Away Labs. It gives general information and self-help tools. It is not a law firm and does not give legal advice. When something needs a person, it points you to free legal aid.
+
+## Main pages
+
+- [Home](https://www.takeitback.app/): What Take it back does and how it works.
+- [Features](https://www.takeitback.app/features): Scanning, plain answers, state rules, letters, deadline tracking and more.
+- [How it works](https://www.takeitback.app/how-it-works): From photo to letter to settled case.
+- [Pricing](https://www.takeitback.app/pricing): Free plan, one-time case pass and Premium plans.
+- [FAQ](https://www.takeitback.app/faq): Common questions about the product, plans and privacy.
+- [About](https://www.takeitback.app/about): Why we built Take it back and the promises we keep.
+- [Support](https://www.takeitback.app/support): Help and contact options.
+
+## What we fight
+
+- [Medical bills](https://www.takeitback.app/fight/medical-bills)
+- [Insurance denials](https://www.takeitback.app/fight/insurance-denials)
+- [Landlords](https://www.takeitback.app/fight/landlords)
+- [Debt collectors](https://www.takeitback.app/fight/debt-collectors)
+
+## Free tools
+
+- [All tools](https://www.takeitback.app/tools)
+- [Deadline finder](https://www.takeitback.app/tools/deadline-finder): How long do you have to respond?
+- [Letter builder](https://www.takeitback.app/tools/letter-builder): Build a free dispute letter.
+- [Security deposit deadline](https://www.takeitback.app/tools/deposit-deadline): When your landlord must return your deposit.
+
+## Guides and state laws
+
+- [Guides](https://www.takeitback.app/guides): Plain-English guides on refunds, bills, deposits, debt and insurance.
+- [Spanish guides](https://www.takeitback.app/es/guias): The guides in Spanish.
+- [State laws](https://www.takeitback.app/states): Consumer and tenant rules for every state and DC.
+- [Security deposit laws](https://www.takeitback.app/laws/security-deposit)
+- [Tenant repair laws](https://www.takeitback.app/laws/tenant-repairs)
+- [Debt time limits](https://www.takeitback.app/laws/debt-time-limit)
+- [Medical debt laws](https://www.takeitback.app/laws/medical-debt)
+- [Insurance appeals](https://www.takeitback.app/laws/insurance-appeals)
+- [Small claims limits](https://www.takeitback.app/laws/small-claims)
+- [Free legal aid by state](https://www.takeitback.app/legal-aid): Find free civil legal aid near you by ZIP code or state.
+
+## Policies
+
+- [Privacy](https://www.takeitback.app/privacy)
+- [Health data privacy](https://www.takeitback.app/health-data-privacy)
+- [Terms](https://www.takeitback.app/terms)
+- [Delete your account](https://www.takeitback.app/delete-account)
+- [Status](https://www.takeitback.app/status)
+- [Sitemap](https://www.takeitback.app/sitemap.xml)

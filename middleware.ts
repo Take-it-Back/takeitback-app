@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { publishableKey, supabaseUrl } from "@/lib/supabase/keys";
+import { stateFromZip, stateSlug } from "@/lib/legalAid";
 
 const isAdminHost = (h: string | null) => (h ?? "").toLowerCase().startsWith("admin.");
 // www.takeitback.app is served by the takeitback-site project, which holds no server keys.
@@ -15,6 +16,12 @@ export async function middleware(request: NextRequest) {
   // "/" there is /app/admin, sign-in still works, and everything else is not found.
   const host = request.headers.get("host");
   const rawPath = request.nextUrl.pathname;
+  // Old /legal-aid?zip=12345 links (shared or bookmarked) still go to the state page.
+  // The lookup lives here so /legal-aid itself stays static and CDN cacheable.
+  if (rawPath === "/legal-aid" && request.nextUrl.searchParams.has("zip")) {
+    const st = stateFromZip(request.nextUrl.searchParams.get("zip"));
+    if (st) return NextResponse.redirect(new URL(`/legal-aid/${stateSlug(st)}`, request.url), 307);
+  }
   if (SITE_HOSTS.has((host ?? "").toLowerCase())) {
     const target = new URL(rawPath + request.nextUrl.search, APP_ORIGIN);
     if (rawPath.startsWith("/api/")) return NextResponse.rewrite(target);
