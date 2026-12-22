@@ -1,19 +1,18 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { publishableKey, supabaseUrl } from "@/lib/supabase/keys";
+import { adminHostRedirect, APP_ORIGIN, isAdminHost } from "@/lib/adminHost";
 import { stateFromZip, stateSlug } from "@/lib/legalAid";
 
-const isAdminHost = (h: string | null) => (h ?? "").toLowerCase().startsWith("admin.");
 // www.takeitback.app is served by the takeitback-site project, which holds no server keys.
 // Signed-in pages and sign-in move to app.takeitback.app; API calls (webhooks, health, forms) are passed through to it.
 // Public /support stays on www so the sitemap URL returns 200 and can be indexed. Guest ticket links under /support/ still go to the app.
 const SITE_HOSTS = new Set(["www.takeitback.app", "takeitback.app"]);
-const APP_ORIGIN = "https://app.takeitback.app";
 const APP_ONLY = (p: string) => p === "/login" || p.startsWith("/app") || p.startsWith("/auth/") || p.startsWith("/support/") || p.startsWith("/r/");
 
 export async function middleware(request: NextRequest) {
   // admin.takeitback.app serves only the admin (Admin Dashboard Build Directions, Section 2):
-  // "/" there is /app/admin, sign-in still works, and everything else is not found.
+  // "/" there is /app/admin, sign-in still works, customer pages go to the app host, and everything else is not found.
   const host = request.headers.get("host");
   const rawPath = request.nextUrl.pathname;
   // Old /legal-aid?zip=12345 links (shared or bookmarked) still go to the state page.
@@ -32,9 +31,11 @@ export async function middleware(request: NextRequest) {
   if (rawPath.startsWith("/api/")) return NextResponse.next();
   if (isAdminHost(host)) {
     if (rawPath === "/robots.txt") return new NextResponse("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain" } });
-    if (rawPath !== "/login" && !rawPath.startsWith("/auth/") && !rawPath.startsWith("/app/admin")) {
+    const to = adminHostRedirect(rawPath);
+    if (to?.startsWith("https://")) return NextResponse.redirect(new URL(to + request.nextUrl.search));
+    if (to) {
       const url = request.nextUrl.clone();
-      url.pathname = "/app/admin" + (rawPath === "/" ? "" : rawPath);
+      url.pathname = to;
       return NextResponse.redirect(url);
     }
   }

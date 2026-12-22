@@ -139,6 +139,9 @@ textarea.input { line-height: 1.55; resize: vertical; }
   display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 8px 6px max(16px, env(safe-area-inset-bottom)); z-index: 40;
 }
 .tabbar a { display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 44px; font-size: 11.5px; font-weight: 500; color: var(--muted); text-decoration: none; }
+.tabbar form { display: grid; }
+.tabbar button { min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: 11.5px; font-weight: 500; color: var(--muted); cursor: pointer; }
+.admin-tabbar a { justify-content: center; }
 .tabbar a.on { color: var(--ink); font-weight: 600; }
 .tabbar .scan { justify-self: center; margin-top: -28px; width: 60px; height: 60px; border-radius: 30px; background: var(--ink); border: 4px solid #fff; box-shadow: var(--shadow); align-items: center; justify-content: center; color: #fff; }
 .page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }

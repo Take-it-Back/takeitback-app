@@ -14,6 +14,7 @@ declare
   real_user uuid;
   truth bigint;
   has_select boolean;
+  a_ticket uuid;
   -- Tables a signed-out visitor must never read a row from.
   private_tables text[] := array['cases','profiles','letters','documents','deadlines','events','sends','case_passes',
     'case_shares','support_tickets','support_messages','device_tokens','push_subscriptions','ai_usage','ai_calls',
@@ -127,6 +128,54 @@ begin
     end;
   end loop;
 
+  execute 'reset role';
+
+  -- 3b. Support inbox by admin role -------------------------------------------
+  -- User A owns the ticket; user B holds each admin role in turn.
+  insert into public.support_tickets (user_id, email, subject, topic, platform) values (a, 'rls-a@test.invalid', 'RLS test', 'other', 'web') returning id into a_ticket;
+  -- is_admin on purpose: the role row must win over the old flag.
+  update public.profiles set is_admin = true where id = b;
+  foreach t in array array['owner','admin','support','readonly','marketing'] loop
+    insert into public.admin_roles (user_id, role) values (b, t) on conflict (user_id) do update set role = excluded.role;
+    perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    begin
+      perform public.support_admin_list(null);
+      if public.support_admin_thread(a_ticket) is null then fails := fails || format('%s admin got an empty support thread', t); end if;
+      if t = 'marketing' then fails := fails || 'marketing admin can read the support inbox'::text; end if;
+    exception when insufficient_privilege then
+      if t <> 'marketing' then fails := fails || format('%s admin cannot read the support inbox', t); end if;
+    end;
+    begin
+      perform public.support_reply(a_ticket, 'RLS test');
+      if t in ('readonly','marketing') then fails := fails || format('%s admin can reply to support requests', t); end if;
+    exception when insufficient_privilege then
+      if t not in ('readonly','marketing') then fails := fails || format('%s admin cannot reply to support requests', t); end if;
+    end;
+    begin
+      perform public.support_set_status(a_ticket, 'closed');
+      if t in ('readonly','marketing') then fails := fails || format('%s admin can change support status', t); end if;
+    exception when insufficient_privilege then
+      if t not in ('readonly','marketing') then fails := fails || format('%s admin cannot change support status', t); end if;
+    end;
+    begin
+      delete from public.support_tickets where id = a_ticket;
+      get diagnostics n = row_count;
+      if n <> 0 then fails := fails || format('%s admin deleted a support request through the API', t); end if;
+    exception when insufficient_privilege then null;
+    end;
+    execute 'reset role';
+  end loop;
+  -- Back to an ordinary user for the checks below.
+  delete from public.admin_roles where user_id = b;
+  update public.profiles set is_admin = false where id = b;
+  -- The owner of the request can still close it.
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+  begin
+    perform public.support_set_status(a_ticket, 'closed');
+  exception when others then fails := fails || 'a customer cannot close their own support request'::text;
+  end;
   execute 'reset role';
 
   -- 4. Every table with a user_id column, against real data --------------------
