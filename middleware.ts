@@ -4,10 +4,11 @@ import { publishableKey, supabaseUrl } from "@/lib/supabase/keys";
 
 const isAdminHost = (h: string | null) => (h ?? "").toLowerCase().startsWith("admin.");
 // www.takeitback.app is served by the takeitback-site project, which holds no server keys.
-// Signed-in pages, sign-in and support move to app.takeitback.app; API calls (webhooks, health, forms) are passed through to it.
+// Signed-in pages and sign-in move to app.takeitback.app; API calls (webhooks, health, forms) are passed through to it.
+// Public /support stays on www so the sitemap URL returns 200 and can be indexed. Guest ticket links under /support/ still go to the app.
 const SITE_HOSTS = new Set(["www.takeitback.app", "takeitback.app"]);
 const APP_ORIGIN = "https://app.takeitback.app";
-const APP_ONLY = (p: string) => p === "/login" || p.startsWith("/app") || p.startsWith("/auth/") || p === "/support" || p.startsWith("/support/") || p.startsWith("/r/");
+const APP_ONLY = (p: string) => p === "/login" || p.startsWith("/app") || p.startsWith("/auth/") || p.startsWith("/support/") || p.startsWith("/r/");
 
 export async function middleware(request: NextRequest) {
   // admin.takeitback.app serves only the admin (Admin Dashboard Build Directions, Section 2):
@@ -17,6 +18,8 @@ export async function middleware(request: NextRequest) {
   if (SITE_HOSTS.has((host ?? "").toLowerCase())) {
     const target = new URL(rawPath + request.nextUrl.search, APP_ORIGIN);
     if (rawPath.startsWith("/api/")) return NextResponse.rewrite(target);
+    // Support form posts and session checks need the app project's keys, but the public URL must stay on www.
+    if (rawPath === "/support") return NextResponse.rewrite(target);
     if (APP_ONLY(rawPath)) return NextResponse.redirect(target, 307);
   }
   if (rawPath.startsWith("/api/")) return NextResponse.next();

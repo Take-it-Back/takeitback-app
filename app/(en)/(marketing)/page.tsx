@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { pageMeta, JsonLd, ORG, APP_LD, SITE_URL } from "@/lib/seo";
+import { pageMeta, JsonLd, ORG, APP_LD, SITE_URL, HREFLANG_HOME } from "@/lib/seo";
 import { CtaLink } from "@/components/ui";
 import { CtaBand } from "@/components/site";
 import { Desktop, Peek, Phone } from "@/components/screens";
@@ -28,7 +28,7 @@ export const metadata: Metadata = pageMeta({
   description: "Snap a photo of the bill, denial or notice. Take it back explains what's wrong in plain English, writes the letter to fight it, and tracks every deadline until it's settled. Free to start.",
   path: "/",
   absolute: true,
-  languages: { "en-US": "/", "es-US": "/es", "x-default": "/" },
+  languages: HREFLANG_HOME,
 });
 
 export default function Home() {

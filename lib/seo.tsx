@@ -3,6 +3,13 @@ import type { Metadata } from "next";
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.takeitback.app").replace(/\/$/, "");
 export const SITE_NAME = "Take it back";
 
+/** Reciprocal hreflang set used on every English/Spanish pair. */
+export const HREFLANG_HOME = { "en-US": "/", "es-US": "/es", "x-default": "/" };
+export const HREFLANG_GUIDES = { "en-US": "/guides", "es-US": "/es/guias", "x-default": "/guides" };
+export function hreflangGuide(slug: string) {
+  return { "en-US": `/guides/${slug}`, "es-US": `/es/guias/${slug}`, "x-default": `/guides/${slug}` };
+}
+
 /** Title, description, canonical URL and social previews for a public page. */
 export function pageMeta({ title, description, path, absolute = false, locale = "en_US", languages }: { title: string; description: string; path: string; absolute?: boolean; locale?: string; languages?: Record<string, string> }): Metadata {
   const fullTitle = absolute ? title : `${title} · ${SITE_NAME}`;

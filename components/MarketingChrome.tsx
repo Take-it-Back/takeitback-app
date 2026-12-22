@@ -17,7 +17,7 @@ const QUIET = [
   ...HEALTH_LAW_TOPICS.map((t) => `/laws/${t}`),
 ];
 
-export default function MarketingLayout({ children }: { children: React.ReactNode }) {
+export default function MarketingChrome({ children }: { children: React.ReactNode }) {
   return (
     <>
       <SiteHeader />

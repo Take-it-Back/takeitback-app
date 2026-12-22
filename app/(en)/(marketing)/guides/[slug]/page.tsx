@@ -15,7 +15,7 @@ import { categoryBySlug, kindLabel } from "@/lib/guideMeta";
 import { topicBySlug } from "@/lib/lawPages";
 import { DEPOSIT_RULES } from "@/lib/deposits";
 import { problemBySlug } from "@/lib/marketing";
-import { pageMeta, JsonLd, breadcrumbs, faqPage, SITE_URL } from "@/lib/seo";
+import { pageMeta, JsonLd, breadcrumbs, faqPage, SITE_URL, hreflangGuide } from "@/lib/seo";
 import { longDate } from "@/lib/format";
 
 export function generateStaticParams() {
@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!g) return {};
   const m = pageMeta({ title: g.title, description: g.description, path: `/guides/${g.slug}` });
   const es = esGuideBySlug(g.slug);
-  const alternates = es ? { ...m.alternates, languages: { en: `/guides/${g.slug}`, es: `/es/guias/${es.slug}` } } : m.alternates;
+  const alternates = es ? { ...m.alternates, languages: hreflangGuide(g.slug) } : m.alternates;
   return { ...m, alternates, openGraph: { ...m.openGraph, type: "article" } };
 }
 

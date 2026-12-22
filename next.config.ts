@@ -29,6 +29,7 @@ const nextConfig: NextConfig = {
       { source: "/help-with", destination: "/fight", permanent: true },
       { source: "/help-with/renters", destination: "/fight/landlords", permanent: true },
       { source: "/help-with/:slug", destination: "/fight/:slug", permanent: true },
+      { source: "/laws", destination: "/states", statusCode: 301 },
     ];
   },
   async headers() {
