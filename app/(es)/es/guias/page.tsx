@@ -5,14 +5,14 @@ import { PageHead } from "@/components/Faq";
 import GuideCover from "@/components/GuideCover";
 import { guideBySlug } from "@/lib/guides";
 import { ES_GUIDES } from "@/lib/guideEs";
-import { pageMeta, JsonLd, breadcrumbs } from "@/lib/seo";
+import { pageMeta, JsonLd, breadcrumbs, HREFLANG_GUIDES } from "@/lib/seo";
 
 export const metadata: Metadata = pageMeta({
   title: "Guías en español: facturas médicas, deudas, caseros y más",
   description: "Guías paso a paso en español para pelear facturas médicas, cobradores de deudas, abusos de caseros, errores de crédito y más. Información general, no consejo legal.",
   path: "/es/guias",
   locale: "es_US",
-  languages: { "en-US": "/guides", "es-US": "/es/guias", "x-default": "/guides" },
+  languages: HREFLANG_GUIDES,
 });
 
 export default function GuiasPage() {

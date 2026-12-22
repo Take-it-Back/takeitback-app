@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { pageMeta, JsonLd, ORG, APP_LD, SITE_URL } from "@/lib/seo";
+import { pageMeta, JsonLd, ORG, APP_LD, SITE_URL, HREFLANG_HOME } from "@/lib/seo";
 import { CtaLink } from "@/components/ui";
 import { Phone } from "@/components/screens";
 
@@ -10,7 +10,7 @@ export const metadata: Metadata = pageMeta({
   path: "/es",
   absolute: true,
   locale: "es_US",
-  languages: { "en-US": "/", "es-US": "/es", "x-default": "/" },
+  languages: HREFLANG_HOME,
 });
 
 const FIGHTS = [

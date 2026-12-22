@@ -7,7 +7,7 @@ import Faq from "@/components/Faq";
 import GuideCover from "@/components/GuideCover";
 import { guideBySlug } from "@/lib/guides";
 import { ES_GUIDES, esGuideBySlug } from "@/lib/guideEs";
-import { pageMeta, JsonLd, breadcrumbs, faqPage, SITE_URL } from "@/lib/seo";
+import { pageMeta, JsonLd, breadcrumbs, faqPage, SITE_URL, hreflangGuide } from "@/lib/seo";
 
 export const dynamicParams = false;
 export function generateStaticParams() {
@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   if (!g) return {};
   const m = pageMeta({
     title: g.title, description: g.description, path: `/es/guias/${g.slug}`, locale: "es_US",
-    languages: { "en-US": `/guides/${g.slug}`, "es-US": `/es/guias/${g.slug}`, "x-default": `/guides/${g.slug}` },
+    languages: hreflangGuide(g.slug),
   });
   return { ...m, openGraph: { ...m.openGraph, type: "article" } };
 }

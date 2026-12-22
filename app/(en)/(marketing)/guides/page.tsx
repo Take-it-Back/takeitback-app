@@ -5,12 +5,13 @@ import { PageHead } from "@/components/Faq";
 import { GUIDES, readMinutes } from "@/lib/guides";
 import GuideBrowser, { type GuideCardData } from "@/components/GuideBrowser";
 import { LAW_TOPICS } from "@/lib/lawPages";
-import { pageMeta, JsonLd, breadcrumbs } from "@/lib/seo";
+import { pageMeta, JsonLd, breadcrumbs, HREFLANG_GUIDES } from "@/lib/seo";
 
 export const metadata: Metadata = pageMeta({
   title: `${GUIDES.length} plain-English guides to fight back: bills, debt, landlords, insurance and more`,
   description: "Step-by-step guides to disputing medical bills, appealing insurance denials, getting your deposit back, fixing your credit report, stopping debt collectors and more.",
   path: "/guides",
+  languages: HREFLANG_GUIDES,
 });
 
 const CARDS: GuideCardData[] = GUIDES.map((g) => ({
