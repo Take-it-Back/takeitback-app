@@ -56,6 +56,17 @@ export async function markLetterSent(letterId: string, method: string, sentDate:
     supabase.from("cases").update({ status: "waiting", stage: Math.min(4, (c?.stage || 1) + 1) }).eq("id", letter.case_id),
   ]);
   await serverTrack("key_action", user.id, { action: "letter_sent", method });
+  const [{ count: sentCount }, { data: prof }] = await Promise.all([
+    supabase.from("letters").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("status", "sent"),
+    supabase.from("profiles").select("created_at").eq("id", user.id).maybeSingle(),
+  ]);
+  const createdMs = prof?.created_at ? Date.parse(prof.created_at) : NaN;
+  if (sentCount === 1 && Number.isFinite(createdMs)) {
+    const daysSinceSignup = Math.max(0, Math.floor((Date.now() - createdMs) / 86_400_000));
+    if (daysSinceSignup <= 7) {
+      await serverTrack("activated", user.id, { action: "letter_sent", method, within_days: daysSinceSignup });
+    }
+  }
   revalidatePath("/app", "layout");
   return { ok: true, caseId: letter.case_id };
 }

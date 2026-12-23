@@ -69,7 +69,7 @@ type SubV2 = {
   lineItems?: { productId: string; expiryTime?: string; offerDetails?: { basePlanId?: string; offerId?: string } }[];
 };
 
-export type GoogleSubState = { userHint: string | null; status: string; periodEnd: string | null; productId: string | null; acknowledged: boolean };
+export type GoogleSubState = { userHint: string | null; status: string; periodEnd: string | null; productId: string | null; acknowledged: boolean; interval: "month" | "year" | null };
 
 /** Looks up a subscription purchase at Google and maps it to the app's plan statuses. */
 export async function googleSubscription(purchaseToken: string): Promise<GoogleSubState> {
@@ -97,6 +97,7 @@ export async function googleSubscription(purchaseToken: string): Promise<GoogleS
     periodEnd: expiry ? new Date(expiry).toISOString() : null,
     productId: item?.productId || null,
     acknowledged: s.acknowledgementState === "ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED",
+    interval: item?.offerDetails?.basePlanId ? (/year/i.test(item.offerDetails.basePlanId) ? "year" : "month") : null,
   };
 }
 

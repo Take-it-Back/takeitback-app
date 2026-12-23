@@ -1,4 +1,5 @@
 import { depositRule } from "./deposits";
+import { insuranceAppealWindow, type InsurancePlanType, type MedicaidRuleHint } from "./appealWindows";
 import type { Category, CaseStatus } from "./types";
 
 /**
@@ -34,14 +35,19 @@ export function addDays(dateISO: string, days: number) {
 }
 
 /** Your first deadline after a document arrives. */
-export function firstDeadline(category: Category, received: string, insured?: string | null, state?: string | null) {
+export function firstDeadline(
+  category: Category,
+  received: string,
+  insured?: string | null,
+  state?: string | null,
+  insurancePlanType?: InsurancePlanType | string | null,
+  medicaidRule?: MedicaidRuleHint | null,
+) {
   switch (category) {
-    case "insurance":
-      return {
-        title: "Send your appeal",
-        due: addDays(received, 180),
-        note: "Most plans allow 180 days to appeal a denial. Check your letter for the exact date.",
-      };
+    case "insurance": {
+      const win = insuranceAppealWindow(received, insurancePlanType, medicaidRule);
+      return { title: win.title, due: win.due, note: win.note };
+    }
     case "debt":
       return {
         title: "Dispute the debt in writing",

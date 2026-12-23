@@ -63,6 +63,7 @@ export interface Analysis {
   red_flag_reason: string | null;
   next_steps: { title: string; detail: string; letter_kind: string | null }[];
   deadlines?: StatedDeadline[];
+  insurance_plan_type?: "employer" | "aca_marketplace" | "medicare" | "medicare_advantage" | "medicaid" | null;
 }
 
 const deadlinesSchema = {
@@ -105,6 +106,11 @@ const analysisSchema = {
     },
     potential_savings: { type: ["number", "null"] },
     deadlines: deadlinesSchema,
+    insurance_plan_type: {
+      type: ["string", "null"],
+      enum: ["employer", "aca_marketplace", "medicare", "medicare_advantage", "medicaid", null],
+      description: "For insurance denials only: plan type if shown on the notice (employer, aca_marketplace, medicare, medicare_advantage, or medicaid); null if unclear or not an insurance denial.",
+    },
     red_flag: { type: "boolean" },
     red_flag_reason: { type: ["string", "null"] },
     next_steps: {

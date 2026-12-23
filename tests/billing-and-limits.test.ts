@@ -78,3 +78,22 @@ test("logError and recordAiCall never throw when database insert fails", async (
   await assert.doesNotReject(() => logError(broken, "analyze", new Error("boom"), "/app"));
   await assert.doesNotReject(() => recordAiCall(broken, "u1", "analyze", { _usage: { model: "claude", input: 10, output: 5 } }));
 });
+
+test("useAi prefers atomic consume_ai_quota RPC when available", async () => {
+  const calls: Array<{ fn: string; args: Record<string, unknown> }> = [];
+  const makeRpcClient = (allowed: boolean) =>
+    ({
+      rpc: async (fn: string, args: Record<string, unknown>) => {
+        calls.push({ fn, args });
+        return { data: allowed, error: null };
+      },
+    }) as unknown as SupabaseClient;
+
+  const ok = await useAi(makeRpcClient(true), "u1", "analyze");
+  assert.equal(ok.ok, true);
+  assert.deepEqual(calls[0], { fn: "consume_ai_quota", args: { p_kind: "analyze", p_limit: 20 } });
+
+  const blocked = await useAi(makeRpcClient(false), "u1", "letter");
+  assert.equal(blocked.ok, false);
+  assert.deepEqual(calls[1], { fn: "consume_ai_quota", args: { p_kind: "letter", p_limit: 40 } });
+});
