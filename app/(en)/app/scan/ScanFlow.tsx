@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -8,6 +8,7 @@ import { CtaButton, Mark } from "@/components/ui";
 import { US_STATES } from "@/lib/states";
 import { todayISO } from "@/lib/format";
 import { haptic, isNativeApp } from "@/lib/native";
+import { clearPendingScan, filesFromPending, isNetworkError, loadPendingScan, pendingFromFiles, savePendingScan } from "@/lib/offlineScan";
 
 const KINDS = [
   ["medical", "Medical bill"],
@@ -63,56 +64,132 @@ export default function ScanFlow({ userId, defaultState }: { userId: string; def
     }
   }
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!files.length) {
+  const retrying = useRef(false);
+
+  async function sendScan(
+    chosen: File[],
+    answers: { kind: string; state: string; insured: string; paid: string; received: string },
+    resumeCaseId: string | null,
+  ) {
+    if (!chosen.length) {
       setError("Add a photo or file of the letter first.");
       return;
     }
     setError(null);
+    const draft = (caseId: string | null) => pendingFromFiles({
+      userId,
+      kind: answers.kind,
+      state: answers.state,
+      insured: answers.insured,
+      paid: answers.paid,
+      received: answers.received,
+      caseId,
+      savedAt: Date.now(),
+    }, chosen);
+
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      await savePendingScan(draft(resumeCaseId));
+      setFiles(chosen);
+      setError("You're offline. We kept your photos and answers on this device and will send them automatically when you're back online.");
+      return;
+    }
+
     const supabase = createClient();
     let createdId: string | null = null;
+    let savedCaseId: string | null = resumeCaseId;
     const uploaded: string[] = [];
     try {
-      setBusy("Saving your document…");
-      const { data: c, error: ce } = await supabase
-        .from("cases")
-        .insert({ user_id: userId, category: kind, title: KINDS.find((k) => k[0] === kind)?.[1] || "New case", status: "analyzing", received_date: received, insured: kind === "medical" || kind === "insurance" ? insured : null, paid, user_state: state || null })
-        .select("id")
-        .single();
-      if (ce?.message?.includes("free_limit")) { router.push("/app/scan"); router.refresh(); throw new Error("Free includes 1 scan a month. Try Premium for unlimited scans."); }
-      if (ce || !c) throw new Error(ce?.message || "Couldn't create the case.");
-      createdId = c.id;
-      if (state) await supabase.from("profiles").update({ state }).eq("id", userId);
+      setBusy(resumeCaseId ? "Sending your saved scan…" : "Saving your document…");
+      let c: { id: string } | null = resumeCaseId ? { id: resumeCaseId } : null;
+      if (!c) {
+        const { data: created, error: ce } = await supabase
+          .from("cases")
+          .insert({ user_id: userId, category: answers.kind, title: KINDS.find((k) => k[0] === answers.kind)?.[1] || "New case", status: "analyzing", received_date: answers.received, insured: answers.kind === "medical" || answers.kind === "insurance" ? answers.insured : null, paid: answers.paid, user_state: answers.state || null })
+          .select("id")
+          .single();
+        if (ce?.message?.includes("free_limit")) { router.push("/app/scan"); router.refresh(); throw new Error("Free includes 1 scan a month. Try Premium for unlimited scans."); }
+        if (ce || !created) throw new Error(ce?.message || "Couldn't create the case.");
+        c = created;
+        createdId = created.id;
+        if (answers.state) await supabase.from("profiles").update({ state: answers.state }).eq("id", userId);
 
-      for (const [i, f] of files.entries()) {
-        const safe = f.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-60);
-        const path = `${userId}/${c.id}/${Date.now()}-${i}-${safe}`;
-        const { error: ue } = await supabase.storage.from("case-files").upload(path, f, { contentType: f.type });
-        if (ue) throw new Error("The upload didn't finish. Check your connection and try again.");
-        uploaded.push(path);
-        const { error: de } = await supabase.from("documents").insert({ case_id: c.id, user_id: userId, kind: "original", storage_path: path, file_name: f.name, mime_type: f.type, label: files.length > 1 ? `Page ${i + 1}` : "Original document" });
-        if (de) throw new Error("We couldn't save your document. Please try again.");
+        for (const [i, f] of chosen.entries()) {
+          const safe = f.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-60);
+          const path = `${userId}/${c.id}/${Date.now()}-${i}-${safe}`;
+          const { error: ue } = await supabase.storage.from("case-files").upload(path, f, { contentType: f.type });
+          if (ue) throw new Error(ue.message || "The upload didn't finish. Check your connection and try again.");
+          uploaded.push(path);
+          const { error: de } = await supabase.from("documents").insert({ case_id: c.id, user_id: userId, kind: "original", storage_path: path, file_name: f.name, mime_type: f.type, label: chosen.length > 1 ? `Page ${i + 1}` : "Original document" });
+          if (de) throw new Error(de.message || "We couldn't save your document. Please try again.");
+        }
+        // Everything is saved; from here a failure leaves a case the person can retry from.
+        createdId = null;
+        savedCaseId = c.id;
       }
-      // Everything is saved; from here a failure leaves a case the person can retry from.
-      createdId = null;
 
       setBusy("Reading the fine print…");
       const res = await fetch("/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ caseId: c.id }) });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || "We couldn't read it.");
+      await clearPendingScan(userId);
       router.push(`/app/cases/${c.id}/found${json.warning ? `?note=${encodeURIComponent(json.warning)}` : ""}`);
       router.refresh();
     } catch (err) {
+      const offline = isNetworkError(err);
       // An upload that didn't finish shouldn't leave an empty case behind or use up a free scan.
       if (createdId) {
         if (uploaded.length) await supabase.storage.from("case-files").remove(uploaded).catch(() => {});
-        await supabase.from("cases").delete().eq("id", createdId);
+        await supabase.from("cases").delete().eq("id", createdId).then(() => {}, () => {});
+        savedCaseId = null;
+      }
+      if (offline) {
+        await savePendingScan(draft(savedCaseId));
+        setFiles(chosen);
+        setBusy(null);
+        setError("The connection dropped. We kept your photos and answers on this device and will send them automatically when you're back online.");
+        return;
       }
       setBusy(null);
       setError(err instanceof Error ? err.message : "Something went wrong.");
     }
   }
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    await sendScan(files, { kind, state, insured, paid, received }, null);
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+    async function retrySaved() {
+      if (retrying.current || cancelled) return;
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+      const saved = await loadPendingScan(userId);
+      if (!saved || cancelled || retrying.current) return;
+      retrying.current = true;
+      const restored = filesFromPending(saved);
+      setFiles(restored);
+      setKind(saved.kind);
+      setState(saved.state);
+      setInsured(saved.insured);
+      setPaid(saved.paid);
+      setReceived(saved.received);
+      try {
+        await sendScan(restored, { kind: saved.kind, state: saved.state, insured: saved.insured, paid: saved.paid, received: saved.received }, saved.caseId);
+      } finally {
+        retrying.current = false;
+      }
+    }
+    void retrySaved();
+    const onOnline = () => { void retrySaved(); };
+    window.addEventListener("online", onOnline);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("online", onOnline);
+    };
+    // sendScan uses the latest router; retry only depends on the signed-in user.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
 
   if (busy)
     return (
