@@ -5,7 +5,7 @@ import { kindInfo, senderAddress, templateFor, type BureauKey, agencyFor, BUREAU
 import type { CaseRow } from "@/lib/types";
 import { getCasePremium } from "@/lib/plan";
 import { stateContext } from "@/lib/stateLaw";
-import { logError, recordAiCall, useAi } from "@/lib/limits";
+import { logError, recordAiCall, consumeAiQuota } from "@/lib/limits";
 import { readJson } from "@/lib/validate";
 import { z } from "zod";
 
@@ -35,7 +35,7 @@ export async function POST(request: Request) {
     if (recent?.length) return NextResponse.json({ ok: true, letterId: recent[0].id, duplicate: true });
   }
 
-  const limit = await useAi(supabase, user.id, "letter");
+  const limit = await consumeAiQuota(supabase, user.id, "letter");
   if (!limit.ok) return NextResponse.json({ error: limit.error }, { status: 429 });
 
   const [{ data: c }, { data: profile }, { data: events }, { data: letters }, { data: replies }] = await Promise.all([

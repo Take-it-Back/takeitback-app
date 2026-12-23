@@ -7,11 +7,11 @@
     "build": "next build",
     "start": "next start",
     "test:e2e": "node tests/e2e.mjs https://www.takeitback.app tests/fixtures/bill.png",
-    "lint": "next lint",
+    "lint": "eslint .",
     "smoke": "node scripts/smoke.mjs",
     "eval": "npx --yes tsx evals/run.ts",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/*.test.ts"
+    "test": "vitest run"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.133.0",
@@ -47,11 +47,15 @@
   "devDependencies": {
     "@capacitor/assets": "^3.0.5",
     "@capacitor/cli": "^8.5.3",
+    "@eslint/eslintrc": "^3.3.7",
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/web-push": "^3.6.4",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^15.5.31",
     "typescript": "^5",
+    "vitest": "^3.2.4",
     "xcode": "^4.0.0"
   },
   "browserslist": [

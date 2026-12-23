@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 // Hourly caps on AI work per person, so one account can't run up the bill.
 const PER_HOUR: Record<string, number> = { analyze: 20, letter: 40, reply: 20 };
 
-export async function useAi(supabase: SupabaseClient, userId: string, kind: keyof typeof PER_HOUR) {
+export async function consumeAiQuota(supabase: SupabaseClient, userId: string, kind: keyof typeof PER_HOUR) {
   const limit = PER_HOUR[kind];
   if (typeof supabase.rpc === "function") {
     const { data, error } = await supabase.rpc("consume_ai_quota", { p_kind: kind, p_limit: limit });

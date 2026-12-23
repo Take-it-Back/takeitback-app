@@ -4,7 +4,7 @@ import { aiConfigured, analyzeReply } from "@/lib/ai";
 import { cleanStated } from "@/lib/analyzeCase";
 import { loadMedia } from "@/lib/media";
 import { getCasePremium } from "@/lib/plan";
-import { logError, recordAiCall, useAi } from "@/lib/limits";
+import { logError, recordAiCall, consumeAiQuota } from "@/lib/limits";
 import { readJson } from "@/lib/validate";
 import { z } from "zod";
 
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
   if (!caseId || !documentId) return NextResponse.json({ error: "Missing details." }, { status: 400 });
   if (!(await getCasePremium(supabase, user.id, caseId)))
     return NextResponse.json({ error: "Reading their reply is part of Premium. Unlock this case or try Premium to use it.", upgrade: true }, { status: 402 });
-  const limit = await useAi(supabase, user.id, "reply");
+  const limit = await consumeAiQuota(supabase, user.id, "reply");
   if (!limit.ok) return NextResponse.json({ error: limit.error }, { status: 429 });
 
   const [{ data: c }, { data: doc }] = await Promise.all([

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { analyzeCase } from "@/lib/analyzeCase";
 import { getPlan } from "@/lib/plan";
-import { logError, useAi } from "@/lib/limits";
+import { logError, consumeAiQuota } from "@/lib/limits";
 import { readJson } from "@/lib/validate";
 import { z } from "zod";
 
@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   const { data: prof } = await supabase.from("profiles").select("health_consent_at").eq("id", user.id).maybeSingle();
   if (!prof?.health_consent_at) return NextResponse.json({ error: "Please agree to how we handle health information first.", consent: true }, { status: 403 });
 
-  const limit = await useAi(supabase, user.id, "analyze");
+  const limit = await consumeAiQuota(supabase, user.id, "analyze");
   if (!limit.ok) return NextResponse.json({ error: limit.error }, { status: 429 });
   const premium = (await getPlan(supabase, user.id)).premium;
   const r = await analyzeCase(supabase, user.id, caseId, premium);

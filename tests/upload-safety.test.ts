@@ -1,4 +1,4 @@
-import test from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { PDFDocument } from "pdf-lib";
 import { detectAllowedFileType, validateUploadBuffer, MAX_FILE_BYTES, MAX_PDF_PAGES } from "../lib/uploadSafety.ts";

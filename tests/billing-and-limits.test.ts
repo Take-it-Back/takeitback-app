@@ -1,8 +1,8 @@
-import test from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PRICES, YEARLY_SAVES, TRIAL_DAYS, FREE_SCANS_PER_MONTH, CASE_PASS, isPremiumStatus, renewalTerms } from "../lib/planRules.ts";
-import { useAi, logError, recordAiCall } from "../lib/limits.ts";
+import { consumeAiQuota, logError, recordAiCall } from "../lib/limits.ts";
 
 test("pricing constants stay consistent", () => {
   assert.equal(PRICES.monthly.amount, 1499);
@@ -38,7 +38,7 @@ test("isPremiumStatus treats active, trialing, and past_due premium profiles as 
   assert.equal(isPremiumStatus(null, "active"), false);
 });
 
-test("useAi allows requests under the hourly cap and blocks at the cap", async () => {
+test("consumeAiQuota allows requests under the hourly cap and blocks at the cap", async () => {
   let inserted = 0;
   const makeClient = (count: number) =>
     ({
@@ -57,11 +57,11 @@ test("useAi allows requests under the hourly cap and blocks at the cap", async (
       }),
     }) as unknown as SupabaseClient;
 
-  const ok = await useAi(makeClient(19), "u1", "analyze");
+  const ok = await consumeAiQuota(makeClient(19), "u1", "analyze");
   assert.equal(ok.ok, true);
   assert.equal(inserted, 1);
 
-  const blocked = await useAi(makeClient(20), "u1", "analyze");
+  const blocked = await consumeAiQuota(makeClient(20), "u1", "analyze");
   assert.equal(blocked.ok, false);
   assert.equal(inserted, 1);
 });
@@ -79,7 +79,7 @@ test("logError and recordAiCall never throw when database insert fails", async (
   await assert.doesNotReject(() => recordAiCall(broken, "u1", "analyze", { _usage: { model: "claude", input: 10, output: 5 } }));
 });
 
-test("useAi prefers atomic consume_ai_quota RPC when available", async () => {
+test("consumeAiQuota prefers atomic consume_ai_quota RPC when available", async () => {
   const calls: Array<{ fn: string; args: Record<string, unknown> }> = [];
   const makeRpcClient = (allowed: boolean) =>
     ({
@@ -89,11 +89,11 @@ test("useAi prefers atomic consume_ai_quota RPC when available", async () => {
       },
     }) as unknown as SupabaseClient;
 
-  const ok = await useAi(makeRpcClient(true), "u1", "analyze");
+  const ok = await consumeAiQuota(makeRpcClient(true), "u1", "analyze");
   assert.equal(ok.ok, true);
   assert.deepEqual(calls[0], { fn: "consume_ai_quota", args: { p_kind: "analyze", p_limit: 20 } });
 
-  const blocked = await useAi(makeRpcClient(false), "u1", "letter");
+  const blocked = await consumeAiQuota(makeRpcClient(false), "u1", "letter");
   assert.equal(blocked.ok, false);
   assert.deepEqual(calls[1], { fn: "consume_ai_quota", args: { p_kind: "letter", p_limit: 40 } });
 });
