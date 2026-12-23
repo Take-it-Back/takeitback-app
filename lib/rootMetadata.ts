@@ -26,3 +26,22 @@ export const rootMetadata: Metadata = {
 };
 
 export const rootViewport: Viewport = { themeColor: "#ffffff", width: "device-width", initialScale: 1, viewportFit: "cover" };
+
+export const spanishRootMetadata: Metadata = {
+  ...rootMetadata,
+  title: { default: "Take it back: pelea facturas médicas, negaciones del seguro y avisos", template: "%s · Take it back" },
+  description:
+    "Toma una foto de una factura médica, negación del seguro, aviso del casero o carta de cobro. Conoce tus derechos en palabras simples, recibe una carta lista para enviar y vigila cada fecha límite.",
+  openGraph: {
+    ...rootMetadata.openGraph,
+    locale: "es_US",
+    title: "Take it back en español",
+    description: "Pelea facturas médicas injustas, negaciones del seguro, caseros abusivos y cobradores de deudas.",
+    url: "https://www.takeitback.app/es",
+  },
+  twitter: {
+    ...rootMetadata.twitter,
+    title: "Take it back en español",
+    description: "Pelea facturas médicas injustas, negaciones del seguro, caseros abusivos y cobradores de deudas.",
+  },
+};

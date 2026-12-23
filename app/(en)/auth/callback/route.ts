@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { serverTrack } from "@/lib/server-events";
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
@@ -11,11 +12,26 @@ export async function GET(request: Request) {
   const supabase = await createClient();
 
   if (code) {
-    const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(`${origin}${next}`);
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+    if (!error) {
+      const u = data.user;
+      if (u) {
+        const isNew = Boolean(u.created_at && Date.now() - Date.parse(u.created_at) < 120_000);
+        const method = String(u.app_metadata?.provider || "oauth");
+        await serverTrack(isNew ? "signed_up" : "signed_in", u.id, { method });
+      }
+      return NextResponse.redirect(`${origin}${next}`);
+    }
   } else if (tokenHash && type) {
-    const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: type as "signup" | "recovery" | "email" });
-    if (!error) return NextResponse.redirect(`${origin}${next}`);
+    const { data, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: type as "signup" | "recovery" | "email" });
+    if (!error) {
+      const u = data.user;
+      if (u) {
+        const isNew = type === "signup" || Boolean(u.created_at && Date.now() - Date.parse(u.created_at) < 120_000);
+        await serverTrack(isNew ? "signed_up" : "signed_in", u.id, { method: "email_link" });
+      }
+      return NextResponse.redirect(`${origin}${next}`);
+    }
   }
   // Apple or Google sent the person back without signing in (they canceled, or the provider refused).
   const oauthError = searchParams.get("error_description") || searchParams.get("error");

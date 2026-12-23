@@ -19,6 +19,7 @@ export async function applyGoogleSubscription(supabase: SupabaseClient, purchase
     p_status: s.status,
     p_period_end: s.periodEnd,
     p_signed_at: new Date().toISOString(),
+    p_interval: s.interval,
   });
   if (error) return { ok: false as const, error: "We couldn't save your subscription. Please try again." };
   if (!s.acknowledged && s.productId && ["active", "trialing"].includes(s.status)) await acknowledgeSubscription(s.productId, purchaseToken).catch(() => {});

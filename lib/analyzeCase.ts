@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { aiConfigured, analyzeDocument, type StatedDeadline } from "./ai";
 import { loadMedia } from "./media";
 import { firstDeadline } from "./rules";
-import { stateContext } from "./stateLaw";
+import { insuranceRule, stateContext } from "./stateLaw";
 import { recordAiCall } from "./limits";
 import { todayISO } from "./format";
 import type { Category } from "./types";
@@ -19,6 +19,7 @@ export async function analyzeCase(supabase: SupabaseClient, userId: string, case
   let category = c.category as Category;
   let aiError: string | null = null;
   let stated: StatedDeadline[] = [];
+  let insurancePlanType: string | null = null;
 
   if (aiConfigured() && docs?.length) {
     try {
@@ -38,6 +39,7 @@ export async function analyzeCase(supabase: SupabaseClient, userId: string, case
       stated = cleanStated(a.deadlines);
       await recordAiCall(supabase, userId, "analyze", a);
       category = (c.category !== "other" ? c.category : a.category) as Category;
+      insurancePlanType = a.insurance_plan_type ?? null;
       update = {
         category,
         title: (a.title || c.title).slice(0, 80),
@@ -64,7 +66,7 @@ export async function analyzeCase(supabase: SupabaseClient, userId: string, case
   if (error) return { ok: false as const, error: error.message };
 
   // Prefer the deadlines the document itself states; fall back to our general rule when it states none for the person.
-  const fd = firstDeadline(category, received, c.insured, c.user_state);
+  const fd = firstDeadline(category, received, c.insured, c.user_state, insurancePlanType, insuranceRule(c.user_state));
   const rows = stated.map((d) => ({ case_id: caseId, user_id: userId, title: d.title.slice(0, 80), due_date: d.date!, owner: d.owner, rule_note: `From the letter: “${d.quote.slice(0, 200)}”` }));
   if (!stated.some((d) => d.owner === "you")) rows.unshift({ case_id: caseId, user_id: userId, title: fd.title, due_date: fd.due, owner: "you", rule_note: fd.note });
   await Promise.all([

@@ -24,6 +24,7 @@ export async function GET(request: Request) {
         subscription: sub.id,
         status: sub.status,
         periodEnd: periodEnd(sub),
+        interval: sub.items.data[0]?.price?.recurring?.interval === "year" ? "year" : "month",
       });
     }
     return NextResponse.redirect(`${url.origin}/app?upgraded=1`);

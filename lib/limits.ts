@@ -4,9 +4,17 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 const PER_HOUR: Record<string, number> = { analyze: 20, letter: 40, reply: 20 };
 
 export async function useAi(supabase: SupabaseClient, userId: string, kind: keyof typeof PER_HOUR) {
+  const limit = PER_HOUR[kind];
+  if (typeof supabase.rpc === "function") {
+    const { data, error } = await supabase.rpc("consume_ai_quota", { p_kind: kind, p_limit: limit });
+    if (!error && typeof data === "boolean") {
+      if (!data) return { ok: false as const, error: "You've done a lot in the last hour. Please try again in a little while." };
+      return { ok: true as const };
+    }
+  }
   const since = new Date(Date.now() - 3600_000).toISOString();
   const { count } = await supabase.from("ai_usage").select("id", { count: "exact", head: true }).eq("user_id", userId).eq("kind", kind).gte("created_at", since);
-  if ((count ?? 0) >= PER_HOUR[kind]) return { ok: false as const, error: "You've done a lot in the last hour. Please try again in a little while." };
+  if ((count ?? 0) >= limit) return { ok: false as const, error: "You've done a lot in the last hour. Please try again in a little while." };
   await supabase.from("ai_usage").insert({ user_id: userId, kind });
   return { ok: true as const };
 }

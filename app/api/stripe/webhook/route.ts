@@ -89,7 +89,7 @@ export async function POST(request: Request) {
       if (s.subscription && s.client_reference_id) {
         const sub = await stripe().subscriptions.retrieve(typeof s.subscription === "string" ? s.subscription : s.subscription.id);
         const customer = custId(s.customer);
-        await applyBilling(supabase, { userId: s.client_reference_id, customer, subscription: sub.id, status: sub.status, periodEnd: periodEnd(sub) });
+        await applyBilling(supabase, { userId: s.client_reference_id, customer, subscription: sub.id, status: sub.status, periodEnd: periodEnd(sub), interval: priceLabel(sub).yearly ? "year" : "month" });
         await serverTrack(sub.status === "trialing" ? "trial_started" : "subscribed", s.client_reference_id, { plan: priceLabel(sub).plan });
         await rewardReferral(supabase, s.client_reference_id, Number(sub.metadata?.banked_months || 0));
         // Confirmation with the renewal terms they agreed to (auto-renewal laws require this acknowledgment).
@@ -121,7 +121,7 @@ export async function POST(request: Request) {
       const evSub = event.data.object as Stripe.Subscription;
       const sub = await stripe().subscriptions.retrieve(evSub.id).catch(() => evSub);
       const userId = (sub.metadata?.user_id as string) || null;
-      await applyBilling(supabase, { userId, customer: custId(sub.customer), subscription: sub.id, status: sub.status, periodEnd: periodEnd(sub) });
+      await applyBilling(supabase, { userId, customer: custId(sub.customer), subscription: sub.id, status: sub.status, periodEnd: periodEnd(sub), interval: priceLabel(sub).yearly ? "year" : "month" });
       if (event.type === "customer.subscription.deleted") await serverTrack("subscription_canceled", userId ?? undefined);
       if (event.type === "customer.subscription.deleted") await mailCustomer(custId(sub.customer), (name) => subscriptionEndedEmail({ name }));
     }

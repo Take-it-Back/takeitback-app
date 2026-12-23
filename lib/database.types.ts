@@ -997,6 +997,7 @@ export type Database = {
           morning_briefing: boolean
           phone: string | null
           plan: string
+          plan_interval: string | null
           plan_status: string | null
           referral_code: string | null
           referral_credit_months: number
@@ -1046,6 +1047,7 @@ export type Database = {
           morning_briefing?: boolean
           phone?: string | null
           plan?: string
+          plan_interval?: string | null
           plan_status?: string | null
           referral_code?: string | null
           referral_credit_months?: number
@@ -1094,6 +1096,7 @@ export type Database = {
           morning_briefing?: boolean
           phone?: string | null
           plan?: string
+          plan_interval?: string | null
           plan_status?: string | null
           referral_code?: string | null
           referral_credit_months?: number
@@ -1621,6 +1624,7 @@ export type Database = {
       billing_apply: {
         Args: {
           p_customer: string
+          p_interval?: string
           p_period_end: string
           p_secret: string
           p_status: string
@@ -1642,6 +1646,7 @@ export type Database = {
           }
         | {
             Args: {
+              p_interval?: string
               p_original_tx: string
               p_period_end: string
               p_secret: string
@@ -1653,6 +1658,7 @@ export type Database = {
           }
       billing_apply_google: {
         Args: {
+          p_interval?: string
           p_period_end: string
           p_secret: string
           p_signed_at: string
@@ -1671,6 +1677,10 @@ export type Database = {
         Returns: undefined
       }
       claim_referral: { Args: { p_code: string }; Returns: boolean }
+      consume_ai_quota: {
+        Args: { p_kind: string; p_limit: number }
+        Returns: boolean
+      }
       cron_daily_metrics: { Args: { p_secret: string }; Returns: undefined }
       cron_mark_reminded: {
         Args: { p_ids: string[]; p_secret: string }
