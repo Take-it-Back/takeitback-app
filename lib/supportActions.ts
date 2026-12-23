@@ -7,6 +7,7 @@ import { appPlatform } from "@/lib/appContext";
 import { z } from "zod";
 import { readForm } from "@/lib/validate";
 import { notifyCustomerReply, notifyNewTicket, notifyStaffReply, type TicketInfo } from "@/lib/support";
+import { serverTrack } from "@/lib/server-events";
 
 export type FormState = { error?: string } | undefined;
 
@@ -42,6 +43,8 @@ export async function createSupportTicket(_: FormState, fd: FormData): Promise<F
   if (error || !data) return { error: friendly(error?.message) };
   const t = data as TicketInfo & { token: string | null };
   await notifyNewTicket({ ...t, signed_in_owner: Boolean(user) }, message);
+  // Signed-in feedback only. Guests have no person id, and the message itself is never sent to analytics.
+  if (user) await serverTrack("feedback_sent", user.id, { topic: str(fd, "topic") || "other", platform });
   redirect(user ? `/app/support/${t.id}?new=1` : `/support/t/${t.token}?new=1`);
 }
 

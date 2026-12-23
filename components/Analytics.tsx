@@ -29,7 +29,7 @@ export default function Analytics({ quiet = [] }: { quiet?: string[] }) {
     const w = window as unknown as { dataLayer: unknown[]; gtag?: (...a: unknown[]) => void; __gaLoaded?: boolean };
     let done = false;
     const events = ["scroll", "pointerdown", "keydown", "mousemove", "touchstart"] as const;
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined; // eslint-disable-line prefer-const -- assigned after the load callback is defined
     const load = () => {
       if (done || quietRef.current) return;
       done = true;

@@ -108,6 +108,7 @@ export async function inviteHelper(caseId: string, formData: FormData) {
   ]);
   const inv = helperInviteEmail({ fromName: me?.full_name || user.email || "Someone", caseTitle: cs?.title || "a case" });
   await sendEmail(email, inv.subject, inv.text, inv.html).catch(() => null);
+  await serverTrack("invite_sent", user.id, { kind: "helper" });
   revalidatePath(back);
   redirect(`${back}?sent=1`);
 }
@@ -268,11 +269,14 @@ export async function setCaseLaw(caseId: string, formData: FormData) {
 
 export async function recordHealthConsent() {
   const { supabase, user } = await ctx();
+  const { data: before } = await supabase.from("profiles").select("health_consent_at").eq("id", user.id).maybeSingle();
   const { error } = await supabase.rpc("set_health_consent", { p_on: true });
   if (error) {
     await logError(supabase, "consent", error.message, "/app/scan", user.id);
     throw new Error("We couldn't save your consent. Please try again.");
   }
+  // First consent is the end of onboarding: the scan flow only opens after this.
+  if (!before?.health_consent_at) await serverTrack("onboarding_completed", user.id, { step: "health_consent" });
   revalidatePath("/app", "layout");
 }
 

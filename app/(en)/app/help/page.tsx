@@ -1,4 +1,5 @@
 import { requireUser } from "@/lib/supabase/server";
+import Link from "next/link";
 import { Avatar } from "@/components/ui";
 import LegalAidList from "@/components/LegalAidList";
 import { stateFromZip, AID_STATES } from "@/lib/legalAid";
@@ -46,7 +47,7 @@ export default async function HelpPage({ searchParams }: { searchParams: Promise
           ))}
         </div>
         <span className="hand muted" style={{ fontSize: 24, alignSelf: "center" }}>you're not alone in this</span>
-        <p className="muted small" style={{ margin: 0 }}>Question about the app, billing or a scan? <a href="/app/support">Contact our support team</a>.</p>
+        <p className="muted small" style={{ margin: 0 }}>Question about the app, billing or a scan? <Link href="/app/support">Contact our support team</Link>.</p>
         <p className="muted small" style={{ margin: 0 }}>Bring your case packet (on any case page) so they can help you faster. If you're in danger, call 911.</p>
       </div>
     </main>

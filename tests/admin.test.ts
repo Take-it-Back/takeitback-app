@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { adminHostRedirect, isAdminHost } from "../lib/adminHost.ts";
 import { adminLinks, isAdminLinkActive, SUPPORT_VIEW_ROLES, SUPPORT_WRITE_ROLES } from "../lib/adminNav.ts";
