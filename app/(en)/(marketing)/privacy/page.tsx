@@ -14,7 +14,7 @@ export default function Privacy() {
       <main id="main" className="stack g16" style={{ maxWidth: 720, margin: "0 auto", padding: "72px 24px 96px", fontSize: 16, lineHeight: 1.65 }}>
         <span className="eyebrow">Privacy</span>
         <h1 className="h-l">Your papers stay <em className="o">yours</em>.</h1>
-        <p className="muted">Last updated October 12, 2026. This page is a plain summary and will be finalized with counsel before general launch.</p>
+        <p className="muted">Last updated December 23, 2026. Take it back is operated by Squared Away Labs LLC. This page is a plain summary and will be finalized with counsel before general launch.</p>
         <h2 className="serif" style={{ fontSize: 26, margin: "16px 0 0" }}>What we keep</h2>
         <p>Your account email, the documents you upload, the letters and notes you write, and your case dates. That's what the app needs to work.</p>
         <h2 className="serif" style={{ fontSize: 26, margin: "16px 0 0" }}>How we use it</h2>

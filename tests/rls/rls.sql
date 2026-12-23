@@ -20,7 +20,7 @@ declare
     'case_shares','support_tickets','support_messages','device_tokens','push_subscriptions','ai_usage','ai_calls',
     'app_errors','app_waitlist','agency_leads','roadmap_items','portfolio_goals','portfolio_issues','portfolio_messages','portfolio_plan'];
   -- Server-only tables: RLS on with no policy (deny-all to the API). Read only with the secret key.
-  server_only text[] := array['agency_leads','roadmap_items','portfolio_goals','portfolio_issues','portfolio_messages','portfolio_plan'];
+  server_only text[] := array['admin_audit_log','admin_roles','agency_leads','app_daily_metrics','campaigns','marketing_spend_daily','portfolio_goals','portfolio_issues','portfolio_messages','portfolio_plan','product_events','roadmap_items','seo_daily_snapshots','seo_page_edits','seo_sites'];
   -- Tables where more than one SELECT policy is intended (owner plus helpers or case owner).
   multi_select_ok text[] := array['cases','deadlines','documents','events','letters','case_shares'];
   -- SECURITY DEFINER functions a signed-out caller may run. Each one checks BILLING_SECRET, a guest token, or is public on purpose.
@@ -57,7 +57,7 @@ begin
   end loop;
 
   if exists (select 1 from pg_extension e where e.extname = 'pg_net' and e.extnamespace = 'public'::regnamespace) then
-    fails := fails || 'pg_net is installed in the public schema';
+    fails := array_append(fails, 'pg_net is installed in the public schema');
   end if;
 
   -- 2. Two test users (rolled back at the end) ---------------------------------
