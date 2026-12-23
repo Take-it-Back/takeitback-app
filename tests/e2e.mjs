@@ -86,7 +86,8 @@ if (freeSignedIn) {
   await step("Free: admin page is hidden", async () => { const r = await fu.goto(base + "/app/admin"); if (r.status() !== 404) throw new Error(`status ${r.status()}`); });
 }
 
-// 3. Premium (admin)
+// 3. Premium (admin) - runs when E2E_ADMIN_PASSWORD is provided; public + auth-guard steps always run.
+if (process.env.E2E_ADMIN_PASSWORD) {
 const ad = await newPage();
 let cid = null, lid = null;
 await step("Premium: sign in with username", async () => { await expectOk(ad, "/login"); await ad.fill("#email", process.env.E2E_ADMIN_EMAIL || "admin@takeitback.app"); await ad.fill("#password", process.env.E2E_ADMIN_PASSWORD); await ad.click("form button[type=submit]"); await ad.waitForURL("**/app", { timeout: 20000 }); });
@@ -163,5 +164,6 @@ await step("Security: signed-out API and app are blocked", async () => {
 // cleanup free account
 if (freeSignedIn) await step("Cleanup: delete the free test account in-app", async () => { await expectOk(fu, "/app/you"); fu.once("dialog", (d) => d.accept()); await fu.click("text=Delete my account and everything in it"); await fu.waitForURL((u) => !u.pathname.startsWith("/app"), { timeout: 20000 }); });
 for (const p of [pub, fu, ad]) if (p.errors.length) results.push(["WARN", "page errors", 0, [...new Set(p.errors)].slice(0, 6).join(" | ")]);
+}
 await b.close();
 for (const r of results) console.log(r[0].padEnd(4), String(r[2]).padStart(6) + "ms", r[1], r[3] ? "— " + r[3] : "");

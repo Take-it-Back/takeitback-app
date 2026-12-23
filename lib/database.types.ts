@@ -1594,9 +1594,26 @@ export type Database = {
         }[]
       }
       admin_audit_recent: { Args: { p_limit?: number }; Returns: Json }
+      admin_billing_adjust: {
+        Args: {
+          p_action: string
+          p_days?: number
+          p_reason?: string
+          p_user: string
+        }
+        Returns: Json
+      }
       admin_campaign_save: { Args: { p: Json }; Returns: string }
+      admin_compliance_overview: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       admin_db_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_import_spend: { Args: { p_rows: Json }; Returns: number }
+      admin_list_users: {
+        Args: { p_limit?: number; p_plan?: string; p_search?: string }
+        Returns: Json
+      }
       admin_log: {
         Args: {
           p_action: string
@@ -1611,6 +1628,7 @@ export type Database = {
       }
       admin_marketing: { Args: { p_days?: number }; Returns: Json }
       admin_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_retention_cohorts: { Args: { p_weeks?: number }; Returns: Json }
       admin_team: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_team_remove: {
         Args: { p_reason?: string; p_user: string }

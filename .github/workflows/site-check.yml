@@ -23,3 +23,21 @@ jobs:
           test "$code" = "200"
       - name: Every public page, share tags and private-page protection
         run: node scripts/smoke.mjs https://www.takeitback.app
+
+  e2e:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'deployment_status' && github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production')
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      E2E_ADMIN_EMAIL: ${{ secrets.E2E_ADMIN_EMAIL }}
+      E2E_ADMIN_PASSWORD: ${{ secrets.E2E_ADMIN_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install Playwright Chromium
+        run: npm install --no-save playwright && npx playwright install chromium
+      - name: Live post-deploy E2E test
+        run: node tests/e2e.mjs https://www.takeitback.app tests/fixtures/bill.png
