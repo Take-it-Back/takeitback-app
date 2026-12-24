@@ -1209,6 +1209,37 @@ export type Database = {
         }
         Relationships: []
       }
+      sal_hub_announcements: {
+        Row: {
+          active: boolean
+          body: string
+          created_at: string
+          id: string
+          level: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          body?: string
+          created_at?: string
+          id?: string
+          level?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          body?: string
+          created_at?: string
+          id?: string
+          level?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       sends: {
         Row: {
           case_id: string
@@ -1579,7 +1610,20 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      sal_admin_alerts: {
+        Row: {
+          created_at: string | null
+          detail: string | null
+          id: string | null
+          kind: string | null
+          path: string | null
+          severity: string | null
+          status: string | null
+          title: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
     }
     Functions: {
       admin_activation: { Args: Record<PropertyKey, never>; Returns: Json }
@@ -1756,6 +1800,7 @@ export type Database = {
         Args: { p_ref: string; p_secret: string }
         Returns: boolean
       }
+      sal_admin_summary: { Args: Record<PropertyKey, never>; Returns: Json }
       save_apple_refresh_token: {
         Args: { p_client_id: string; p_token: string }
         Returns: undefined
