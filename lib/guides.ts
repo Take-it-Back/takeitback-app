@@ -365,6 +365,6 @@ export const guidesFor = (problem: ProblemSlug) => GUIDES.filter((g) => (g.probl
 export const guidesIn = (category: GuideCategory) => GUIDES.filter((g) => g.category === category);
 /** Rough reading time, from the words in the guide. */
 export const readMinutes = (g: Guide) => {
-  const words = [g.intro, ...g.blocks.flatMap((b) => [...(b.p ?? []), ...(b.list ?? []), ...(b.steps ?? []).flat()]), ...g.faqs.flat()].join(" ").split(/\s+/).length;
+  const words = [g.intro, ...g.blocks.flatMap((b) => [...(b.p ?? []), ...(b.list ?? []), ...(b.steps ?? []).flat()]), ...g.faqs.flat()].join(" ").replace(/\[([^\]]+)\]\((\/[^)]+)\)/g, "$1").split(/\s+/).length;
   return Math.max(2, Math.round(words / 220));
 };

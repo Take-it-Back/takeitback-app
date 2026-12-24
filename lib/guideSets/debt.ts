@@ -861,4 +861,100 @@ export const DEBT_GUIDES: Guide[] = [
     ],
     cta: "Upload your documents to Take it Back and it will sort them by date into a timeline you can use for any complaint or hearing.",
   },
+  {
+    slug: "how-to-find-free-legal-advice",
+    category: "courts-complaints",
+    icon: "scale",
+    kind: "how-to",
+    title: "How to Find Free Legal Advice in Your State",
+    description: "Find free or low cost legal advice in your state through legal aid, bar referral, clinics and court self help centers, plus what to prepare before you call.",
+    kicker: "Courts & complaints",
+    updated: "2026-12-24",
+    intro: "If you cannot afford a lawyer, you still have places to turn. Every state has free and low cost help for civil problems such as eviction, debt lawsuits, medical bills and insurance denials. This guide explains where to look, what to have ready, and how eligibility usually works. It is general information, not legal advice. If you have a court date, a lawsuit or eviction papers, call for help today and go to the hearing even if you have not found a lawyer yet.",
+    blocks: [
+      {
+        h: "Start with your state",
+        p: [
+          "Help is local. An office that covers one county may not cover the next, and a program in one part of a state may not serve another. Open the [free legal aid finder](/legal-aid), enter your ZIP code, or pick your state from the list. For example, see [free legal aid in Nevada](/legal-aid/nevada) or [legal aid in Louisiana](/legal-aid/louisiana). Each state page lists civil legal aid offices, a statewide help site, tenant help when we have it, and the state bar referral service.",
+          "You can also open pages for [California](/legal-aid/california), [Texas](/legal-aid/texas), [New York](/legal-aid/new-york), [Florida](/legal-aid/florida) and [the District of Columbia](/legal-aid/district-of-columbia). The same finder covers all 50 states and DC.",
+        ],
+      },
+      {
+        h: "Legal aid societies",
+        p: [
+          "Legal aid groups, sometimes called legal services or legal aid societies, give free civil legal help to people who meet income and case rules. Many receive funding through the federal Legal Services Corporation. They often help with housing, public benefits, consumer debt, family safety and similar civil problems.",
+          "They usually cannot take every case, so call early. If you have papers with a hearing date, say that first. Listings on this site were compiled from Legal Services Corporation, LawHelp and state bar sites. Take it back is not affiliated with those organizations.",
+        ],
+      },
+      {
+        h: "State bar lawyer referral programs",
+        p: [
+          "If you do not qualify for free legal aid, your state bar association often runs a lawyer referral service. You may get a short first meeting for a set fee, then decide whether to hire the lawyer. Ask what the first meeting costs before you book it.",
+          "Our state legal aid pages list the referral service when we have one. You can see that on the [Nevada legal aid page](/legal-aid/nevada) and the [Louisiana legal aid page](/legal-aid/louisiana), and on the other state pages linked from the [legal aid finder](/legal-aid).",
+        ],
+      },
+      {
+        h: "Law school clinics",
+        p: [
+          "Many law schools run clinics where students, supervised by licensed lawyers, help with certain kinds of cases. Clinics often focus on a topic such as housing, consumer debt, tax or veterans issues. Search for the law schools in your state and look for a clinic page, or ask legal aid whether a clinic takes your type of case.",
+          "Space is limited, and school calendars can pause intake. A clinic is still worth a call if legal aid cannot take you and the deadline is not tomorrow.",
+        ],
+      },
+      {
+        h: "Court self help centers",
+        p: [
+          "Many courts have a self help center, help desk or facilitator office. Staff usually cannot represent you or tell you what to argue, but they can explain forms, filing steps and where to find local legal aid. Ask the clerk for the self help center in the court that would hear your case.",
+          "If you are thinking about suing someone yourself, read [small claims court limits by state](/guides/small-claims-court-limits-by-state) and [how to file in small claims court](/guides/how-to-file-in-small-claims-court). Small claims is built for people without lawyers, and the dollar limit depends on your state.",
+        ],
+      },
+      {
+        h: "What to prepare before you call",
+        steps: [
+          ["Gather the papers", "Have the letter, bill, lease, denial or court notice in front of you, with any dates circled."],
+          ["Write a short timeline", "Note what happened, when it happened, and who you already talked to."],
+          ["Know household size and income", "Most programs ask how many people live with you and what the household brings in each month."],
+          ["Flag any deadline", "A hearing date, a response deadline or a shutoff date should be the first thing you mention."],
+          ["Write your questions", "Ask whether they can help, what they need from you, and who else you should call if they cannot take the case."],
+          ["Keep a call log", "Write down the date, the name of the person you spoke with, and what they told you to do next."],
+        ],
+      },
+      {
+        h: "Eligibility basics",
+        p: [
+          "Free legal aid is usually based on income, household size, the type of case and where you live. Many programs serve people under about 125 to 200 percent of the federal poverty line. Some also look at assets. You can still call if you are unsure.",
+          "Rules differ by program. Some groups help older adults, veterans or people with certain cases even when income is a bit higher. Criminal cases are usually handled by a public defender, not civil legal aid. If you were charged with a crime, ask the court how to request a public defender.",
+        ],
+      },
+      {
+        h: "If you do not qualify for free help",
+        p: [
+          "Ask about a sliding fee lawyer, a bar referral program, a law school clinic, or limited help such as a clinic that reviews your papers. Court self help centers can still explain forms. For some money disputes, small claims court is an option without a lawyer.",
+          "Be careful with anyone who asks for a large fee up front to \"fix\" a lawsuit or eviction, or who promises a result. A real legal aid office or bar referral service will tell you who they are and what they can and cannot do.",
+        ],
+      },
+      {
+        h: "When the problem is urgent",
+        p: [
+          "Court dates, lawsuits and evictions move faster than a letter. Read the papers the day you get them. Call legal aid first. Go to every hearing, even if you are still looking for a lawyer.",
+          "For eviction, see [finding emergency rental help and legal aid](/guides/emergency-rental-help-and-legal-aid-for-eviction). If a collector sued you, see [what to do when a debt collector sues](/guides/sued-by-a-debt-collector-what-to-do). Keep copies of everything, as explained in [how to keep records and evidence for a dispute](/guides/how-to-keep-records-and-evidence-for-a-dispute).",
+        ],
+      },
+      {
+        h: "What Take it back can and cannot do",
+        p: [
+          "Take it back is not a law firm. It gives information and self help tools, not legal advice. You can scan a bill, denial or notice, see plain language about what looks wrong, and use the free [legal aid finder](/legal-aid) when you need a person. Court dates, lawsuits and evictions are flagged so you can find local help quickly.",
+          "On a paid plan, Take it back can write a letter and track deadlines. None of that replaces a lawyer when you have been sued or face eviction. Laws and program rules change, so confirm details with the office you call.",
+        ],
+      },
+    ],
+    faqs: [
+      ["Is legal aid really free?", "Yes, if you qualify. Many civil legal aid programs do not charge clients who meet their income and case rules. Always ask, even if you think you earn too much."],
+      ["How do I find legal aid in my state?", "Use the free legal aid finder on this site, enter your ZIP code, or open your state page. Each page lists offices, a statewide help site and lawyer referral when we have it."],
+      ["What if I make too much for legal aid?", "Try your state bar referral service, a law school clinic, a court self help center, or a lawyer who offers a short first meeting for a set fee."],
+      ["Do I need a lawyer for small claims court?", "Often no. Small claims is built for people without lawyers, though some states limit when a lawyer can appear. Check your state's court rules."],
+      ["What should I have ready when I call?", "The papers you received, a short timeline, any deadline or hearing date, your household size and income, and a written list of questions."],
+      ["Is this guide legal advice?", "No. It is general information. Take it back is not a law firm. Laws, court rules and legal aid programs change, so confirm details with the office you call."],
+    ],
+    cta: "Need a person? Find free legal aid in your state, then scan the letter so the deadline stays in one place.",
+  },
 ];
