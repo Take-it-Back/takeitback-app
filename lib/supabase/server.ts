@@ -1,11 +1,13 @@
 import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { publishableKey, supabaseUrl } from "@/lib/supabase/keys";
 
 export async function createClient() {
   const cookieStore = await cookies();
+  const h = await headers();
+  const isAdminHttps = (h.get("host") ?? "").toLowerCase().startsWith("admin.") && (h.get("x-forwarded-proto") ?? "https") === "https";
   return createServerClient(
     supabaseUrl(),
     publishableKey(),
@@ -17,7 +19,7 @@ export async function createClient() {
         setAll(cookiesToSet) {
           try {
             cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options)
+              cookieStore.set(name, value, isAdminHttps ? { ...options, sameSite: "none", secure: true, path: options?.path ?? "/" } : options)
             );
           } catch {
             // Called from a Server Component; the middleware refreshes sessions.
