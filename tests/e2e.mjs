@@ -161,6 +161,10 @@ await step("Premium: scan → found → deadline set", async () => {
   await expectOk(ad, "/app/scan");
   await agreeHealthIfAsked(ad);
   await ad.setInputFiles("input[aria-label='Upload a file']", bill);
+  // Pick "Medical bill" like the Free scan does. The default is "Not sure", and with AI reading switched off the case stays category "other",
+  // whose letters menu has no "Ask for an itemized bill" card.
+  await ad.click("text=Medical bill");
+  if (!(await ad.locator("input[name=kind][value=medical]").isChecked())) throw new Error("could not pick Medical bill");
   await ad.click("text=Show me what's wrong");
   await ad.waitForURL(/\/found/, { timeout: 60000 });
   cid = ad.url().match(/cases\/([0-9a-f-]{36})/)[1];
@@ -170,10 +174,12 @@ await step("Premium: scan → found → deadline set", async () => {
 for (const kind of ["itemized_bill", "discount", "payment_plan", "charity_care", "records_request", "dispute", "followup"]) {
   await step(`Premium: write letter "${kind}"`, async () => {
     const r = await ad.request.post(APP + "/api/letter", { data: { caseId: cid, kind } });
-    const j = await r.json(); if (!r.ok) throw new Error(j.error); lid = j.letterId;
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || ("letter api " + String(r.status())));
+    if (!j.letterId) throw new Error("letter api returned no letterId");
+    lid = j.letterId;
   });
 }
-await step("Premium: letters menu → card writes a letter", async () => { await expectOk(ad, `/app/cases/${cid}/write`); await ad.click("text=Ask for an itemized bill"); await ad.waitForURL(/\/letter\?id=/, { timeout: 30000 }); lid = new URL(ad.url()).searchParams.get("id"); });
+await step("Premium: letters menu → card writes a letter", async () => { await expectOk(ad, `/app/cases/${cid}/write`); await ad.locator("button.tool", { hasText: "Ask for an itemized bill" }).click(); await ad.waitForURL(/\/letter\?id=/, { timeout: 30000 }); lid = new URL(ad.url()).searchParams.get("id"); });
 await step("Premium: edit + save letter", async () => { const t = ad.locator("textarea").first(); await t.fill((await t.inputValue()) + "\nP.S. Test edit."); await ad.click("text=Save changes"); await ad.waitForTimeout(1500); await ad.reload(); if (!(await ad.locator("textarea").first().inputValue()).includes("Test edit")) throw new Error("edit not saved"); });
 await step("Premium: print view", async () => { await expectOk(ad, `/app/cases/${cid}/letter/print?id=${lid}`); });
 await step("Premium: send-for-me page", async () => { await expectOk(ad, `/app/cases/${cid}/letter/send?id=${lid}`); await expectOk(ad, `/app/cases/${cid}/letter/send?id=${lid}&method=fax`); });
