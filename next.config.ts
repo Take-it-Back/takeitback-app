@@ -22,7 +22,13 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   experimental: {
     // Forms only carry text; files go straight to private storage.
-    serverActions: { bodySizeLimit: "1mb" },
+    serverActions: {
+      bodySizeLimit: "1mb",
+      // www.takeitback.app passes the /support page and its form post through to app.takeitback.app.
+      // Without this, Next.js rejects the forwarded server action because the browser Origin
+      // (www.takeitback.app) does not match x-forwarded-host (app.takeitback.app), and the form returns 500.
+      allowedOrigins: ["www.takeitback.app", "takeitback.app", "app.takeitback.app"],
+    },
   },
   async redirects() {
     return [
