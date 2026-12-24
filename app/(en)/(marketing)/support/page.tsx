@@ -32,7 +32,7 @@ export default async function SupportPage({ searchParams }: { searchParams: Prom
           {user ? (
             <p className="muted small" style={{ margin: 0 }}>You&apos;re signed in as {user.email}. Your conversation will also show in the app under <Link href="/app/support">Support</Link>.</p>
           ) : (
-            <p className="muted small" style={{ margin: 0 }}>Have an account? <Link href="/login?next=/app/support">Sign in</Link> first so we can see your cases.</p>
+            <p className="muted small" style={{ margin: 0 }}>Have an account? <a href="/login?next=/app/support">Sign in</a> first so we can see your cases.</p>
           )}
           <SupportForm signedIn={Boolean(user)} page="/support" />
         </section>
