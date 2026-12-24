@@ -58,6 +58,16 @@ export async function middleware(request: NextRequest) {
     }
     return NextResponse.next();
   }
+  // Vercel Speed Insights loads /<project hash>/script.js and posts to /<project hash>/vitals. The hash differs
+  // per Vercel project, so the /support page (HTML from the app deployment) asks www for the app project's path,
+  // which www does not serve. Pass those two files through to the app deployment.
+  if (SITE_HOSTS.has(staticHost) && /^\/4ea480fd2269f297\/(script\.js|vitals)$/.test(rawPath)) {
+    return NextResponse.rewrite(new URL(rawPath + request.nextUrl.search, APP_ORIGIN));
+  }
+
+  // Static files are never pages. Before the matcher included /_next/static, they skipped middleware;
+  // keep it that way so the admin host does not redirect them to /app/admin/_next/... (which broke admin sign-in).
+  if (rawPath.startsWith("/_next/static/")) return NextResponse.next();
 
   if (rawPath.startsWith("/api/")) return NextResponse.next();
   if (isAdminHost(host)) {
@@ -124,5 +134,5 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   // Everything except static files, so the admin host can route its own paths.
-  matcher: ["/_next/static/:path*", "/((?!_next/|api/|.*\\.(?:png|jpg|jpeg|svg|webp|ico|css|js|woff2?|txt|xml|json|webmanifest)$).*)", "/robots.txt", "/api/:path*"],
+  matcher: ["/_next/static/:path*", "/4ea480fd2269f297/:path*", "/((?!_next/|api/|.*\\.(?:png|jpg|jpeg|svg|webp|ico|css|js|woff2?|txt|xml|json|webmanifest)$).*)", "/robots.txt", "/api/:path*"],
 };
