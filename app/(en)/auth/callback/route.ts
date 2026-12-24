@@ -23,7 +23,7 @@ export async function GET(request: Request) {
       return NextResponse.redirect(`${origin}${next}`);
     }
   } else if (tokenHash && type) {
-    const { data, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: type as "signup" | "recovery" | "email" });
+    const { data, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: type as "signup" | "recovery" | "email" | "magiclink" });
     if (!error) {
       const u = data.user;
       if (u) {
