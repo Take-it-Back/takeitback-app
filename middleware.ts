@@ -24,13 +24,41 @@ export async function middleware(request: NextRequest) {
   if (SITE_HOSTS.has((host ?? "").toLowerCase())) {
     const target = new URL(rawPath + request.nextUrl.search, APP_ORIGIN);
     if (rawPath.startsWith("/api/")) return NextResponse.rewrite(target);
-    // The public /support page is rendered by this site deployment, so its HTML asks for this
-    // deployment's /_next/static files and they load. Only the form post (a server action) goes to
-    // the app project, which holds the email keys. Both deployments build the same commit, and the
-    // action id in the page matches on both. The public URL stays on www so it can be indexed.
-    if (rawPath === "/support" && request.method === "POST") return NextResponse.rewrite(target);
+    // Support form posts and session checks need the app project's keys, but the public URL must stay on www.
+    // The page HTML therefore comes from the app deployment and asks www for the app build's /_next/static files.
+    // Those are served by the static passthrough further down. (Rendering the page here instead breaks the form,
+    // because the two deployments give the server action different ids.)
+    if (rawPath === "/support") return NextResponse.rewrite(target);
     if (APP_ONLY(rawPath)) return NextResponse.redirect(target, 307);
   }
+  // www.takeitback.app static passthrough. Vercel answers a missing /_next/static file with a 404 before any
+  // next.config rewrite can run, so this runs in middleware, which goes first. Vercel skew protection puts
+  // ?dpl=<deployment id> on static URLs. When that id is not this deployment's own, the file belongs to the
+  // app deployment (the /support page passed through above), so fetch it from app.takeitback.app.
+  // Files without ?dpl, or with this deployment's id, are served as usual.
+  const staticHost = (request.headers.get("host") ?? "").toLowerCase();
+  if (SITE_HOSTS.has(staticHost) && rawPath.startsWith("/_next/static/")) {
+    const dpl = request.nextUrl.searchParams.get("dpl");
+    const own = process.env.VERCEL_DEPLOYMENT_ID;
+    if (dpl && own && dpl !== own) {
+      try {
+        const upstream = await fetch(new URL(rawPath + request.nextUrl.search, APP_ORIGIN), { headers: { accept: request.headers.get("accept") ?? "*/*" } });
+        if (upstream.ok) {
+          const headers = new Headers();
+          for (const k of ["content-type", "cache-control", "etag", "access-control-allow-origin"]) {
+            const v = upstream.headers.get(k);
+            if (v) headers.set(k, v);
+          }
+          headers.set("x-tib-static-from", "app");
+          return new NextResponse(upstream.body, { status: 200, headers });
+        }
+      } catch {
+        // Fall through to the normal 404.
+      }
+    }
+    return NextResponse.next();
+  }
+
   if (rawPath.startsWith("/api/")) return NextResponse.next();
   if (isAdminHost(host)) {
     if (rawPath === "/robots.txt") return new NextResponse("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain" } });
@@ -96,5 +124,5 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   // Everything except static files, so the admin host can route its own paths.
-  matcher: ["/((?!_next/|api/|.*\\.(?:png|jpg|jpeg|svg|webp|ico|css|js|woff2?|txt|xml|json|webmanifest)$).*)", "/robots.txt", "/api/:path*"],
+  matcher: ["/_next/static/:path*", "/((?!_next/|api/|.*\\.(?:png|jpg|jpeg|svg|webp|ico|css|js|woff2?|txt|xml|json|webmanifest)$).*)", "/robots.txt", "/api/:path*"],
 };
