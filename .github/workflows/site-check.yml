@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 jobs:
   check:
-    if: github.event_name != 'deployment_status' || (github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production')
+    if: github.event_name != 'deployment_status' || (github.event.deployment_status.state == 'success' && (github.event.deployment.environment == 'Production' || startsWith(github.event.deployment.environment, 'Production – ')))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -25,7 +25,7 @@ jobs:
         run: node scripts/smoke.mjs https://www.takeitback.app
 
   e2e:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'deployment_status' && github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production')
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'deployment_status' && github.event.deployment_status.state == 'success' && (github.event.deployment.environment == 'Production' || startsWith(github.event.deployment.environment, 'Production – ')))
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 15

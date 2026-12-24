@@ -39,10 +39,25 @@ for (const path of PUBLIC) {
 }
 
 for (const path of PRIVATE) {
-  const res = await fetch(BASE + path, { redirect: "manual" });
-  const loc = res.headers.get("location") || "";
-  console.log(`${res.status}         ${path} → ${loc}`);
-  if (!(res.status >= 300 && res.status < 400 && loc.includes("/login"))) fail(`${path} is not protected`);
+  // www redirects /app* to app.takeitback.app first, and the app then sends signed-out people to /login.
+  // Follow the whole chain and check where it ends, instead of only looking at the first hop.
+  const first = await fetch(BASE + path, { redirect: "manual" });
+  const loc = first.headers.get("location") || "";
+  let end = "";
+  let status = 0;
+  let onLogin = false;
+  try {
+    const res = await fetch(BASE + path, { redirect: "follow" });
+    end = res.url;
+    status = res.status;
+    await res.arrayBuffer();
+    // The sign-in form streams in on the client, so the served HTML has no inputs; the /login path is the signal.
+    onLogin = res.status === 200 && new URL(end).pathname === "/login";
+  } catch (e) {
+    end = `error: ${e?.message ?? e}`;
+  }
+  console.log(`${first.status}         ${path} → ${loc || "(no redirect)"} → ${status} ${end}`);
+  if (!onLogin) fail(`${path} is not protected (ended at ${status} ${end})`);
 }
 
 for (const path of FILES) {

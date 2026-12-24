@@ -5,7 +5,7 @@ const CSP = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://us-assets.i.posthog.com",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://*.supabase.co https://www.google.com https://www.googletagmanager.com https://*.google-analytics.com",
+  "img-src 'self' data: blob: https://*.supabase.co https://www.google.com https://www.googletagmanager.com https://*.google-analytics.com https://www.takeitback.app https://*.takeitback.app",
   "font-src 'self' data:",
   "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://www.google.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.ingest.us.sentry.io https://us.i.posthog.com https://us-assets.i.posthog.com",
   "frame-src 'self' blob:",
@@ -31,6 +31,23 @@ const nextConfig: NextConfig = {
       { source: "/help-with/:slug", destination: "/fight/:slug", permanent: true },
       { source: "/laws", destination: "/states", statusCode: 301 },
     ];
+  },
+  async rewrites() {
+    return {
+      beforeFiles: [],
+      afterFiles: [],
+      // www.takeitback.app passes /support (and /api/*) through to the app project, so that HTML comes
+      // from the app deployment and asks www for the app build's /_next/static files. Files this
+      // deployment has are served first; only files it does not have fall through to here and are
+      // fetched from the app deployment, so the page's scripts and styles load instead of 404ing.
+      fallback: [
+        {
+          source: "/_next/static/:path*",
+          destination: "https://app.takeitback.app/_next/static/:path*",
+          has: [{ type: "host", value: "www\\.takeitback\\.app" }],
+        },
+      ],
+    };
   },
   async headers() {
     return [
