@@ -8,6 +8,7 @@ import { CtaLink } from "@/components/ui";
 import Faq from "@/components/Faq";
 import { GUIDES, GUIDE_LAW_TOPIC, guideBySlug, readMinutes } from "@/lib/guides";
 import GuideCover from "@/components/GuideCover";
+import GuideText from "@/components/GuideText";
 import LetterBox from "@/components/LetterBox";
 import { ANSWERS, LETTERS } from "@/lib/guideExtras";
 import { esGuideBySlug } from "@/lib/guideEs";
@@ -68,7 +69,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
         </div>
         <Link href={`/guides/category/${cat.slug}`} className="eyebrow tap" style={{ display: "flex", margin: "12px 0 0", fontSize: 13, textDecoration: "none" }}>{cat.name}</Link>
         <h1 className="h-xl" style={{ fontSize: "clamp(38px, 5vw, 58px)" }}>{g.title}</h1>
-        <p className="lede" style={{ marginTop: 16 }}>{g.intro}</p>
+        <p className="lede" style={{ marginTop: 16 }}><GuideText text={g.intro} /></p>
         <p className="muted small" style={{ marginTop: 10 }}>{kindLabel(g.kind)} · {readMinutes(g)} min read · Updated {longDate(g.updated + "T12:00:00Z")} · General information, not legal advice.</p>
 
         {answer && (
@@ -90,6 +91,13 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
           <div className="panel-gray row wrap between g12" style={{ margin: "8px 0 8px", alignItems: "center" }}>
             <span style={{ fontSize: 16 }}>The rules change by state. See what your state says about {law.name.toLowerCase()}.</span>
             <Link href={`/laws/${law.slug}`} className="tap" style={{ fontWeight: 600 }}>Pick your state →</Link>
+          </div>
+        )}
+
+        {g.slug === "how-to-find-free-legal-advice" && (
+          <div className="panel-gray row wrap between g12" style={{ margin: "8px 0 8px", alignItems: "center" }}>
+            <span style={{ fontSize: 16 }}>Find legal aid offices, tenant help and lawyer referral in your state.</span>
+            <Link href="/legal-aid" className="tap" style={{ fontWeight: 600 }}>Open the legal aid finder →</Link>
           </div>
         )}
 
@@ -151,10 +159,10 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
         {g.blocks.map((b) => (
           <section key={b.h} style={{ marginTop: 36 }}>
             <h2 className="serif" style={{ fontSize: 30, margin: "0 0 12px", fontWeight: 400 }}>{b.h}</h2>
-            {b.p?.map((t, i) => <p key={i} style={{ fontSize: 17, lineHeight: 1.65, margin: "0 0 14px" }}>{t}</p>)}
+            {b.p?.map((t, i) => <p key={i} style={{ fontSize: 17, lineHeight: 1.65, margin: "0 0 14px" }}><GuideText text={t} /></p>)}
             {b.list && (
               <ul style={{ margin: 0, paddingLeft: 22, fontSize: 17, lineHeight: 1.65 }}>
-                {b.list.map((t) => <li key={t} style={{ marginBottom: 8 }}>{t}</li>)}
+                {b.list.map((t) => <li key={t} style={{ marginBottom: 8 }}><GuideText text={t} /></li>)}
               </ul>
             )}
             {b.steps && (
@@ -162,7 +170,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
                 {b.steps.map(([t, d], i) => (
                   <li key={t} className="row g16" style={{ padding: "16px 0", borderBottom: i < b.steps!.length - 1 ? "1px solid #EBEBEB" : 0, alignItems: "flex-start" }}>
                     <span className="serif" style={{ fontSize: 30, lineHeight: 1, color: "#BF4F28", width: 28, flex: "none" }}>{i + 1}</span>
-                    <span className="stack g4"><span style={{ fontWeight: 600, fontSize: 18 }}>{t}</span><span style={{ fontSize: 16, lineHeight: 1.6, color: "#4A4A4A" }}>{d}</span></span>
+                    <span className="stack g4"><span style={{ fontWeight: 600, fontSize: 18 }}>{t}</span><span style={{ fontSize: 16, lineHeight: 1.6, color: "#4A4A4A" }}><GuideText text={d} /></span></span>
                   </li>
                 ))}
               </ol>
