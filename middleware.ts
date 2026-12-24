@@ -24,8 +24,11 @@ export async function middleware(request: NextRequest) {
   if (SITE_HOSTS.has((host ?? "").toLowerCase())) {
     const target = new URL(rawPath + request.nextUrl.search, APP_ORIGIN);
     if (rawPath.startsWith("/api/")) return NextResponse.rewrite(target);
-    // Support form posts and session checks need the app project's keys, but the public URL must stay on www.
-    if (rawPath === "/support") return NextResponse.rewrite(target);
+    // The public /support page is rendered by this site deployment, so its HTML asks for this
+    // deployment's /_next/static files and they load. Only the form post (a server action) goes to
+    // the app project, which holds the email keys. Both deployments build the same commit, and the
+    // action id in the page matches on both. The public URL stays on www so it can be indexed.
+    if (rawPath === "/support" && request.method === "POST") return NextResponse.rewrite(target);
     if (APP_ONLY(rawPath)) return NextResponse.redirect(target, 307);
   }
   if (rawPath.startsWith("/api/")) return NextResponse.next();
