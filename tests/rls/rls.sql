@@ -18,7 +18,7 @@ declare
   -- Tables a signed-out visitor must never read a row from.
   private_tables text[] := array['cases','profiles','letters','documents','deadlines','events','sends','case_passes',
     'case_shares','support_tickets','support_messages','device_tokens','push_subscriptions','ai_usage','ai_calls',
-    'app_errors','app_waitlist','agency_leads','roadmap_items','portfolio_goals','portfolio_issues','portfolio_messages','portfolio_plan'];
+    'app_errors','app_waitlist','agency_leads','roadmap_items','sal_hub_announcements','portfolio_goals','portfolio_issues','portfolio_messages','portfolio_plan'];
   -- Server-only tables: RLS on with no policy (deny-all to the API). Read only with the secret key.
   server_only text[] := array['admin_audit_log','admin_roles','agency_leads','app_daily_metrics','campaigns','marketing_spend_daily','portfolio_goals','portfolio_issues','portfolio_messages','portfolio_plan','product_events','roadmap_items','seo_daily_snapshots','seo_page_edits','seo_sites'];
   -- Tables where more than one SELECT policy is intended (owner plus helpers or case owner).
