@@ -14,7 +14,7 @@ export default function Privacy() {
       <main id="main" className="stack g16" style={{ maxWidth: 720, margin: "0 auto", padding: "72px 24px 96px", fontSize: 16, lineHeight: 1.65 }}>
         <span className="eyebrow">Privacy</span>
         <h1 className="h-l">Your papers stay <em className="o">yours</em>.</h1>
-        <p className="muted">Last updated December 23, 2026. Take it back is operated by Squared Away Labs LLC. This page is a plain summary and will be finalized with counsel before general launch.</p>
+        <p className="muted">Last updated December 25, 2026. Take it back is operated by Squared Away Labs LLC. This page is a plain summary and will be finalized with counsel before general launch.</p>
         <h2 className="serif" style={{ fontSize: 26, margin: "16px 0 0" }}>What we keep</h2>
         <p>Your account email, the documents you upload, the letters and notes you write, and your case dates. That's what the app needs to work.</p>
         <h2 className="serif" style={{ fontSize: 26, margin: "16px 0 0" }}>How we use it</h2>
@@ -35,6 +35,15 @@ export default function Privacy() {
         <p>Wherever you live, you can see, download, correct or delete your information, and we never sell or share it for targeted advertising. Residents of states with privacy laws (including California, Washington, Nevada, Connecticut, Colorado, Virginia, Oregon and Texas) have these rights by law; we give them to everyone. If we turn down a request, you can appeal by replying to our answer.</p>
         <h2 className="serif" style={{ fontSize: 26, margin: "16px 0 0" }}>Children</h2>
         <p>Take it back is for adults 18 and older. We don't knowingly collect information from anyone under 18. If you think a child has made an account, write to privacy@takeitback.app and we will delete it.</p>
+        <h2 className="serif" style={{ fontSize: 26, margin: "16px 0 0" }}>How long we keep your cases and files</h2>
+        <p>Active cases stay in your account for as long as your account is open. Once you mark a case closed, we keep that case, its letters, and its uploaded files for 24 months so you have time for follow-ups or disputes. Thirty days before a closed case reaches 24 months, we send you an email so you can download a copy or reopen it. After 24 months, the closed case and its uploaded files are deleted automatically.</p>
+        <h2 className="serif" style={{ fontSize: 26, margin: "16px 0 0" }}>What providers keep after you delete your account</h2>
+        <p>When you delete your account, we delete your cases, letters, and uploaded files from Take it back right away. Three outside services help run optional features and keep limited operational logs under their own policies:</p>
+        <ul style={{ paddingLeft: 20, margin: "4px 0 0" }}>
+          <li><strong>Resend</strong> (account and reminder emails): keeps delivery metadata and logs for up to 30 days for deliverability and abuse prevention. Email content is not used to train AI models.</li>
+          <li><strong>Twilio</strong> (optional text reminders): keeps carrier delivery logs and opt-in or STOP records as required by telecom rules, typically 90 days to 13 months. Text reminders never include case names or medical details.</li>
+          <li><strong>Anthropic</strong> (AI document reading and letter drafting): processes requests under commercial API terms that prohibit training on your data. Temporary safety and abuse logs are retained for up to 30 days and then deleted.</li>
+        </ul>
         <h2 className="serif" style={{ fontSize: 26, margin: "16px 0 0" }}>Your control</h2>
         <p>Download everything or delete your account and all files at any time from the You page in the app. Questions: <a href="mailto:privacy@takeitback.app">privacy@takeitback.app</a>.</p>
       </main>

@@ -292,3 +292,33 @@ export function emailPreviews(): { key: string; label: string; email: Email }[] 
     { key: "support-team", label: "Support: new request (to team)", email: supportTeamEmail({ number: 1042, subject: "My scan is stuck", from: "maria@example.com", name: "Maria Lopez", body: "I scanned my ER bill an hour ago and it still says reading.", topic: "Scanning", platform: "iPhone app", isNew: true, link: `${SITE}/app/admin/support` }) },
   ];
 }
+
+/** 30-day advance notice before a closed case reaches the 24-month auto-deletion cutoff. */
+export function retentionWarningEmail(
+  name: string | null | undefined,
+  caseTitle: string,
+  deleteOn: string,
+  caseId: string,
+): Email {
+  const safeTitle = caseTitle.trim() || "your closed case";
+  const url = `${SITE}/app/cases/${caseId}`;
+  return {
+    subject: `Heads up: "${safeTitle}" will be deleted on ${deleteOn}`,
+    html: emailLayout({
+      preheader: `Your closed case and its uploaded files are scheduled for automatic deletion on ${deleteOn}.`,
+      title: "Closed case scheduled for deletion",
+      accent: "scheduled for deletion",
+      body:
+        p(hi(name)) +
+        p(`We keep closed cases and their uploaded files for 24 months so you have time for follow-ups. Your closed case <strong>${esc(safeTitle)}</strong> reaches that 24-month mark on <strong>${esc(deleteOn)}</strong>.`) +
+        panel([
+          ["Case", esc(safeTitle)],
+          ["Scheduled deletion", esc(deleteOn)],
+          ["How to keep it", "Download a copy of your records or reopen the case before then."],
+        ]) +
+        button("Open case and export", url) +
+        small(`You can download all of your records or delete any case yourself at any time from your account settings.`),
+    }),
+    text: `${hiText(name)}\n\nWe keep closed cases and their uploaded files for 24 months. Your closed case "${safeTitle}" reaches that 24-month mark on ${deleteOn}.\n\nOn ${deleteOn}, we will automatically delete this case, its letters, and its uploaded files. Download a copy or reopen the case before then: ${url}\n`,
+  };
+}
