@@ -37,6 +37,8 @@ export function reminderEmail(name: string | null | undefined, items: ReminderIt
   return {
     subject: items.length === 1 ? `Reminder: ${items[0].owner === "them" ? `${items[0].caseTitle}: their reply is late` : items[0].title}` : `${items.length} deadlines coming up`,
     html: emailLayout({
+      hero: "deadline",
+      eyebrow: urgent ? "Action needed" : "Deadline watch",
       preheader: items.map((i) => `${i.title}: ${when(i)}`).join(" · ").slice(0, 140),
       title: urgent ? "A deadline is close." : "Coming up on your cases.",
       accent: urgent ? "close" : "coming up",
@@ -46,7 +48,7 @@ export function reminderEmail(name: string | null | undefined, items: ReminderIt
         button("Open your cases", `${SITE}/app/dates`),
       footerNote: "You get these because reminders are on. Turn them off anytime in Settings.",
     }),
-    text: `${hiText(name)}\n\n${items.map((i) => `- ${i.caseTitle}: ${i.title} — ${when(i)}`).join("\n")}\n\nOpen your cases: ${SITE}/app/dates\n\nTurn reminders off in Settings.`,
+    text: `${hiText(name)}\n\n${items.map((i) => `- ${i.caseTitle}: ${i.title}, ${when(i)}`).join("\n")}\n\nOpen your cases: ${SITE}/app/dates\n\nTurn reminders off in Settings.`,
   };
 }
 

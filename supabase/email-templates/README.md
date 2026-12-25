@@ -6,5 +6,5 @@ Paste each file into Supabase → Authentication → Emails → Templates.
 - **Sign-in link** (magic-link.html) — subject: `Your Take it back sign-in link`
 - **Reset password** (reset-password.html) — subject: `Reset your Take it back password`
 - **Confirm new email** (change-email.html) — subject: `Confirm your new email address`
-- **Invite** (invite.html) — subject: `You're invited to Take it back`
+- **Invite** (invite.html) — subject: `You are invited to Take it back`
 - **Verification code** (reauthentication.html) — subject: `Your Take it back verification code`
