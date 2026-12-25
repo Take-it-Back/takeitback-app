@@ -31,6 +31,7 @@ export async function GET() {
       mail: Boolean(process.env.LOB_API_KEY),
       fax: Boolean(process.env.TELNYX_API_KEY),
       apple_payments: Boolean(process.env.APPLE_APP_ID),
+      revenuecat: Boolean(process.env.REVENUECAT_WEBHOOK_SECRET),
       apple_push: Boolean(process.env.APNS_KEY_ID && process.env.APNS_PRIVATE_KEY),
       universal_links: Boolean(process.env.APPLE_TEAM_ID),
       // Which Supabase key names are in use (names only). Old names can be removed from Vercel once both are true.
