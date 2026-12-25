@@ -7,7 +7,6 @@ const opt = (s: z.ZodString) => s.optional().or(z.literal(""));
 export const EnvSchema = z.object({
   NEXT_PUBLIC_SUPABASE_URL: z.string().url(),
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: opt(z.string().startsWith("sb_publishable_")),
-  NEXT_PUBLIC_SUPABASE_ANON_KEY: opt(z.string().min(20)),
   SUPABASE_SECRET_KEY: opt(z.string().startsWith("sb_secret_")),
   NEXT_PUBLIC_SITE_URL: opt(z.string().url()),
   BILLING_SECRET: opt(z.string().min(16)),
@@ -25,7 +24,8 @@ export const EnvSchema = z.object({
   NEXT_PUBLIC_POSTHOG_HOST: opt(z.string().url()),
   FIREBASE_SERVICE_ACCOUNT: opt(z.string().min(20)),
   GOOGLE_PLAY_SERVICE_ACCOUNT: opt(z.string().min(20)),
-}).refine((e) => Boolean(e.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || e.NEXT_PUBLIC_SUPABASE_ANON_KEY), {
+  REVENUECAT_WEBHOOK_SECRET: opt(z.string().min(16)),
+}).refine((e) => Boolean(e.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY), {
   message: "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY is required",
   path: ["NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"],
 });

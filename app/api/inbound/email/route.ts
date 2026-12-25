@@ -48,7 +48,7 @@ function tokenFrom(m: Inbound) {
 export async function POST(request: Request) {
   // 403 tells the sender to stop retrying.
   if (!authorized(request)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  const adminKey = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const adminKey = process.env.SUPABASE_SECRET_KEY;
   if (!adminKey) return NextResponse.json({ error: "Not configured" }, { status: 503 });
   const parsed = await readJson(request, z.object({ From: z.string().max(500).optional(), Subject: z.string().max(2000).optional(), TextBody: z.string().max(200000).optional(),
     MailboxHash: z.string().max(200).optional(), OriginalRecipient: z.string().max(500).optional(),
