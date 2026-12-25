@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { emailConfigured, sendEmail } from "@/lib/email";
+import { emailLayout, esc, p } from "@/lib/emails/layout";
 import { reminderEmail, type ReminderItem } from "@/lib/emails/templates";
 import { readJson } from "@/lib/validate";
 import { z } from "zod";
@@ -20,6 +21,8 @@ export async function POST(request: Request) {
   const { data, error } = await admin.auth.admin.getUserById(userId);
   if (error || !data?.user?.email) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const e = items?.length ? reminderEmail(name, items.slice(0, 20)) : null;
-  const r = e ? await sendEmail(data.user.email, e.subject, e.text, e.html) : await sendEmail(data.user.email, subject!, text!.slice(0, 5000));
+  const fallbackText = text ? text.slice(0, 5000) : "";
+  const fallbackHtml = !e ? emailLayout({ hero: "deadline", eyebrow: "Reminder", preheader: fallbackText.slice(0, 140), title: subject!, body: fallbackText.split(/\n+/).filter(Boolean).map((line) => p(esc(line))).join("") }) : undefined;
+  const r = e ? await sendEmail(data.user.email, e.subject, e.text, e.html) : await sendEmail(data.user.email, subject!, fallbackText, fallbackHtml);
   return NextResponse.json(r, { status: r.ok ? 200 : 502 });
 }
