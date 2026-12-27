@@ -15,7 +15,7 @@ export default function HealthDataPrivacy() {
       <JsonLd data={breadcrumbs([["Home", "/"], ["Privacy", "/privacy"], ["Health data", "/health-data-privacy"]])} />
       <span className="eyebrow">Privacy</span>
       <h1 className="h-l">Consumer health data <em className="o">privacy policy</em></h1>
-      <p className="muted">Effective October 12, 2026. This policy covers &ldquo;consumer health data&rdquo; under Washington&apos;s My Health My Data Act, Nevada law (SB 370), Connecticut law and similar state laws. It adds to our main <a href="/privacy">privacy policy</a> and will be finalized with counsel before general launch.</p>
+      <p className="muted">Effective December 27, 2026. This policy covers &ldquo;consumer health data&rdquo; under Washington&apos;s My Health My Data Act, Nevada law (SB 370), Connecticut law and similar state laws. It adds to our main <a href="/privacy">privacy policy</a>. Take it back is operated by Squared Away Labs LLC, based in Wilkes-Barre, Pennsylvania.</p>
 
       <h2 className="serif" style={H2}>What health data we collect</h2>
       <p>Only what is in the documents you choose to add, or that you type in: medical bills and statements, insurance explanations of benefits and denial letters, records you request, and notes about your case. These can show the care or services you got, dates of service, providers, diagnosis or billing codes, insurance and coverage details, and what you were charged or paid.</p>
@@ -50,7 +50,10 @@ export default function HealthDataPrivacy() {
       <p>Your files are stored privately and only open for you and helpers you invite. Access is encrypted in transit, and we don&apos;t put advertising or tracking pixels on signed-in pages.</p>
 
       <h2 className="serif" style={H2}>Contact</h2>
-      <p>Take it back · <a href="mailto:privacy@takeitback.app">privacy@takeitback.app</a></p>
+      <p>Squared Away Labs LLC, Wilkes-Barre, Pennsylvania · <a href="mailto:privacy@takeitback.app">privacy@takeitback.app</a></p>
+
+      <h2 className="serif" style={H2}>Changes to this policy</h2>
+      <p>If we change this policy, we will update the date at the top. If a change is meaningful, we will also let you know in the app or by email before it takes effect.</p>
     </main>
   );
 }

@@ -14,7 +14,7 @@ export default function Privacy() {
       <main id="main" className="stack g16" style={{ maxWidth: 720, margin: "0 auto", padding: "72px 24px 96px", fontSize: 16, lineHeight: 1.65 }}>
         <span className="eyebrow">Privacy</span>
         <h1 className="h-l">Your papers stay <em className="o">yours</em>.</h1>
-        <p className="muted">Last updated December 25, 2026. Take it back is operated by Squared Away Labs LLC. This page is a plain summary and will be finalized with counsel before general launch.</p>
+        <p className="muted">Effective December 27, 2026. Take it back is operated by Squared Away Labs LLC, based in Wilkes-Barre, Pennsylvania. This policy explains what we keep, how we use it, and the choices you have.</p>
         <h2 className="serif" style={{ fontSize: 26, margin: "16px 0 0" }}>What we keep</h2>
         <p>Your account email, the documents you upload, the letters and notes you write, and your case dates. That's what the app needs to work.</p>
         <h2 className="serif" style={{ fontSize: 26, margin: "16px 0 0" }}>How we use it</h2>
@@ -46,6 +46,10 @@ export default function Privacy() {
         </ul>
         <h2 className="serif" style={{ fontSize: 26, margin: "16px 0 0" }}>Your control</h2>
         <p>Download everything or delete your account and all files at any time from the You page in the app. Questions: <a href="mailto:privacy@takeitback.app">privacy@takeitback.app</a>.</p>
+        <h2 className="serif" style={{ fontSize: 26, margin: "16px 0 0" }}>Who we are</h2>
+        <p>Take it back is made by Squared Away Labs LLC, Wilkes-Barre, Pennsylvania. For privacy questions or requests, email <a href="mailto:privacy@takeitback.app">privacy@takeitback.app</a>. For anything else, email <a href="mailto:hello@takeitback.app">hello@takeitback.app</a>.</p>
+        <h2 className="serif" style={{ fontSize: 26, margin: "16px 0 0" }}>Changes to this policy</h2>
+        <p>If we change this policy, we will update the date at the top. If a change is meaningful, we will also let you know in the app or by email before it takes effect.</p>
       </main>
     </>
   );
