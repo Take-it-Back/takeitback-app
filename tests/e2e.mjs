@@ -40,10 +40,13 @@ async function confirmLinkFromInbox(local) {
     return m[0].replace(/&amp;/g, "&");
   } finally { await mp.close(); }
 }
+const line = (r) => [r[0].padEnd(4), String(r[2]).padStart(6) + "ms", r[1], r[3] ? " | " + r[3] : ""].join(" ");
 async function step(name, fn) {
   const t0 = Date.now();
   try { const note = await fn(); results.push(["PASS", name, Date.now() - t0, note || ""]); }
   catch (e) { results.push(["FAIL", name, Date.now() - t0, String(e.message).split("\n")[0].slice(0, 200)]); }
+  // Print each result as it happens, so a cancelled or timed-out run still shows how far it got.
+  console.log(line(results[results.length - 1]));
 }
 async function newPage() {
   const ctx = await b.newContext({ ...devices["iPhone 13"] });
@@ -55,27 +58,69 @@ async function newPage() {
 }
 const expectOk = async (p, url) => { const r = await p.goto(base + url, { waitUntil: "domcontentloaded" }); if (!r || r.status() >= 400) throw new Error(`${url} -> ${r?.status()}`); await p.waitForLoadState("networkidle").catch(() => {}); return r.status(); };
 
+// 2. New free account
+const email = `tib-e2e-${Date.now()}@mailinator.com`;
+const fu = await newPage();
+let freeSignedIn = false;
+let freeCreated = false;
+let cleaned = false;
+// 5. Cleanup: delete the free test account in-app whenever sign-up created it.
+async function cleanupFreeAccount() {
+  if (cleaned) return;
+  cleaned = true;
+  if (freeSignedIn) await step("Cleanup: delete the free test account in-app", async () => { await expectOk(fu, "/app/you"); await dismissInstall(fu); fu.once("dialog", (d) => d.accept()); await fu.click("text=Delete my account and everything in it"); await fu.waitForURL((u) => !u.pathname.startsWith("/app"), { timeout: 20000 }); });
+  else if (freeCreated) results.push(["FAIL", "Cleanup: delete the free test account in-app", 0, "free sign-up never signed in, so the test account could not be deleted in-app"]);
+  else results.push(["PASS", "Cleanup: delete the free test account in-app", 0, "no free test account was created"]);
+  const last = results[results.length - 1];
+  if (last[1].startsWith("Cleanup") && !freeSignedIn) console.log(line(last));
+}
 // 1. Marketing: every internal link from every sitemap page
+try {
 const pub = await newPage();
 await step("Marketing: sitemap pages and all internal links", async () => {
   const xml = await (await pub.request.get(base + "/sitemap.xml")).text();
   const pages = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
+  if (!pages.length) throw new Error("sitemap.xml lists no pages");
   const links = new Set(pages);
-  for (const u of pages) {
-    await expectOk(pub, u);
-    for (const h of await pub.$$eval("a[href^='/']", (as) => as.map((a) => a.getAttribute("href")))) links.add(h.split("#")[0]);
-  }
   const bad = [];
-  for (const l of links) { if (!l || l.startsWith("/app") || l.startsWith("/api")) continue; const r = await pub.request.get(base + l, { maxRedirects: 5 }); if (r.status() >= 400) bad.push(`${l} ${r.status()}`); }
+  // Fetch the server HTML instead of rendering every page in the browser. Rendering all 600+ sitemap
+  // pages one by one took about 10 minutes and pushed the job past its 15 minute limit.
+  const queue = [...pages];
+  const worker = async () => {
+    for (let u = queue.shift(); u !== undefined; u = queue.shift()) {
+      const r = await pub.request.get(base + u, { maxRedirects: 5, timeout: 30000 });
+      if (r.status() >= 400) { bad.push(`${u} ${r.status()}`); continue; }
+      const html = await r.text();
+      for (const m of html.matchAll(/href=["'](\/[^"'#]*)/g)) links.add(m[1]);
+    }
+  };
+  await Promise.all(Array.from({ length: 8 }, worker));
+  const seen = new Set(pages);
+  const rest = [...links].filter((l) => l && !l.startsWith("/app") && !l.startsWith("/api") && !seen.has(l));
+  const lq = [...rest];
+  const lworker = async () => {
+    for (let l = lq.shift(); l !== undefined; l = lq.shift()) {
+      const r = await pub.request.get(base + l, { maxRedirects: 5, timeout: 30000 });
+      if (r.status() >= 400) bad.push(`${l} ${r.status()}`);
+    }
+  };
+  await Promise.all(Array.from({ length: 8 }, lworker));
   if (bad.length) throw new Error("Broken: " + bad.join(", "));
   return `${pages.length} pages, ${links.size} links OK`;
 });
 await step("Marketing: mobile menu opens", async () => { await expectOk(pub, "/"); await pub.click(".nav-burger"); await pub.waitForSelector("#mobile-nav a[href='/pricing']"); });
 
-// 2. New free account
-const email = `tib-e2e-${Date.now()}@mailinator.com`;
-const fu = await newPage();
-let freeSignedIn = false;
+let stopping = false;
+async function stopForSignal(sig) {
+  if (stopping) return;
+  stopping = true;
+  console.log(`Received ${sig}, cleaning up the free test account before exit`);
+  try { await Promise.race([cleanupFreeAccount(), new Promise((r) => setTimeout(r, 25000))]); } catch {}
+  try { await b.close(); } catch {}
+  process.exit(1);
+}
+process.on("SIGTERM", () => { stopForSignal("SIGTERM"); });
+process.on("SIGINT", () => { stopForSignal("SIGINT"); });
 await step("Free: sign up", async () => {
   await expectOk(fu, "/login?mode=signup");
   const name = fu.locator("input#name"); if (await name.count()) await name.fill("E2E Tester");
@@ -83,7 +128,10 @@ await step("Free: sign up", async () => {
   // Sign-up requires the "I'm 18 or older" box.
   const adult = fu.locator("form input[type=checkbox]");
   if (await adult.count()) await adult.first().check();
+  const signupResponse = fu.waitForResponse((r) => r.request().method() === "POST" && /\/login/.test(r.url()), { timeout: 20000 }).catch(() => null);
   await fu.click("form button[type=submit]");
+  await signupResponse;
+  freeCreated = true;
   await Promise.race([fu.waitForURL("**/app", { timeout: 20000 }), fu.waitForSelector("text=Check your email", { timeout: 20000 })]);
   let note = "signed straight in";
   if (!fu.url().endsWith("/app")) {
@@ -110,7 +158,7 @@ if (freeSignedIn) {
     await expectOk(fu, "/app/scan");
     await agreeHealthIfAsked(fu);
     await fu.setInputFiles("input[aria-label='Upload a file']", bill);
-    await fu.click("text=Medical bill").catch(() => {});
+    await fu.locator("label.chip", { hasText: /^Medical bill$/ }).click().catch(() => {});
     await fu.click("text=Show me what's wrong");
     await fu.waitForURL(/\/found/, { timeout: 60000 });
     await fu.waitForSelector(".upsell", { timeout: 15000 }).catch(() => {});
@@ -163,7 +211,7 @@ await step("Premium: scan → found → deadline set", async () => {
   await ad.setInputFiles("input[aria-label='Upload a file']", bill);
   // Pick "Medical bill" like the Free scan does. The default is "Not sure", and with AI reading switched off the case stays category "other",
   // whose letters menu has no "Ask for an itemized bill" card.
-  await ad.click("text=Medical bill");
+  await ad.locator("label.chip", { hasText: /^Medical bill$/ }).click();
   if (!(await ad.locator("input[name=kind][value=medical]").isChecked())) throw new Error("could not pick Medical bill");
   await ad.click("text=Show me what's wrong");
   await ad.waitForURL(/\/found/, { timeout: 60000 });
@@ -238,12 +286,14 @@ await step("Security: signed-out API and app are blocked", async () => {
   const r2 = await anon.request.post(base + "/api/inbound/email", { data: {} }); if (r2.status() !== 403) throw new Error(`inbound ${r2.status()}`);
 });
 
-// 5. Cleanup: delete the free test account in-app whenever sign-up created a signed-in session.
-if (freeSignedIn) await step("Cleanup: delete the free test account in-app", async () => { await expectOk(fu, "/app/you"); await dismissInstall(fu); fu.once("dialog", (d) => d.accept()); await fu.click("text=Delete my account and everything in it"); await fu.waitForURL((u) => !u.pathname.startsWith("/app"), { timeout: 20000 }); });
-else results.push(["FAIL", "Cleanup: delete the free test account in-app", 0, "free sign-up never signed in, so the test account could not be deleted in-app"]);
+} catch (e) {
+  results.push(["FAIL", "E2E run stopped early", 0, String(e && e.message || e).split("\n")[0].slice(0, 200)]);
+  console.log(line(results[results.length - 1]));
+} finally {
+await cleanupFreeAccount();
 if (fu.errors.length) results.push(["WARN", "page errors", 0, [...new Set(fu.errors)].slice(0, 6).join(" | ")]);
+}
 await b.close();
-for (const r of results) console.log(r[0].padEnd(4), String(r[2]).padStart(6) + "ms", r[1], r[3] ? "— " + r[3] : "");
 const failed = results.filter((r) => r[0] === "FAIL").length;
 const passed = results.filter((r) => r[0] === "PASS").length;
 console.log(`${passed} passed, ${failed} failed`);
