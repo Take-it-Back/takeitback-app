@@ -41,8 +41,23 @@ jobs:
       - name: Minute-by-minute monitor
         if: always()
         run: |
-          json=$(curl -s --max-time 20 -X POST "$SUPABASE_URL/rest/v1/rpc/uptime_status" -H "apikey: $SUPABASE_KEY" -H "Content-Type: application/json" -d '{}')
-          echo "$json" | jq '{checked_at, parts: [.parts[] | {name, up, uptime_24h}], ongoing: [.incidents[] | select(.ongoing)]}'
+          set -uo pipefail
+          json=""
+          for attempt in 1 2 3; do
+            json=$(curl -s --max-time 20 -X POST "$SUPABASE_URL/rest/v1/rpc/uptime_status" -H "apikey: $SUPABASE_KEY" -H "Content-Type: application/json" -d '{}' || true)
+            if printf '%s' "$json" | jq -e 'type == "object" and (.parts | type == "array") and (.checked_at | type == "string")' >/dev/null 2>&1; then
+              break
+            fi
+            echo "uptime_status attempt $attempt did not return the monitor payload"
+            sleep 10
+          done
+          if ! printf '%s' "$json" | jq -e 'type == "object" and (.parts | type == "array") and (.checked_at | type == "string")' >/dev/null 2>&1; then
+            echo "::error::uptime_status did not return the monitor payload"
+            printf '%s\n' "$json" | head -c 500
+            echo
+            exit 1
+          fi
+          printf '%s' "$json" | jq '{checked_at, parts: [.parts[] | {name, up, uptime_24h}], ongoing: [.incidents[]? | select(.ongoing)]}'
           node -e '
             const s = JSON.parse(process.argv[1]);
             const age = (Date.now() - new Date(s.checked_at).getTime()) / 60000;

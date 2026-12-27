@@ -494,6 +494,7 @@ export type Database = {
           received_date: string | null
           red_flag: boolean
           red_flag_reason: string | null
+          retention_warned_at: string | null
           stage: number
           status: string
           summary: string | null
@@ -522,6 +523,7 @@ export type Database = {
           received_date?: string | null
           red_flag?: boolean
           red_flag_reason?: string | null
+          retention_warned_at?: string | null
           stage?: number
           status?: string
           summary?: string | null
@@ -549,6 +551,7 @@ export type Database = {
           received_date?: string | null
           red_flag?: boolean
           red_flag_reason?: string | null
+          retention_warned_at?: string | null
           stage?: number
           status?: string
           summary?: string | null

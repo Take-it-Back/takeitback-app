@@ -35,8 +35,7 @@ jobs:
       DB_URL: ${{ secrets.SUPABASE_DB_URL }}
       PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
       KEY_TABLE: cases
-      # Must be the same major version as production or newer.
-      PG_IMAGE: public.ecr.aws/docker/library/postgres:17
+      # pg_dump comes from the Postgres 17 apt client, same major version as production.
     steps:
       - name: Secrets are set
         run: |
@@ -49,6 +48,16 @@ jobs:
         with:
           version: latest
 
+      # Use the Postgres 17 client from apt instead of pulling public.ecr.aws/docker/library/postgres:17.
+      # That registry returned "Data limit exceeded" on Dec 27, 2026 and left the day with no tested backup.
+      - name: Install Postgres 17 tools
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+
       # pg_dump and pg_dumpall run directly because `supabase db dump` first switches to the postgres role,
       # which the read-only backup role is not allowed to do. The sed rules do what the CLI does to its own
       # dumps: skip what every Supabase project already has, so the files load into a fresh one.
@@ -59,9 +68,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dump
-          docker pull -q "$PG_IMAGE" > /dev/null
           # The address goes in through the environment, so it is never printed.
-          dump() { docker run --rm --network host -e DB_URL "$PG_IMAGE" sh -c 'exec pg_dump -d "$DB_URL" --quote-all-identifiers "$@"' sh "$@"; }
+          dump() { pg_dump -d "$DB_URL" --quote-all-identifiers "$@"; }
 
           # Supabase's own schemas. Everything else is dumped, so a new schema is included without a change here.
           managed='_analytics|_realtime|_supavisor|cron|dbdev|extensions|graphql|graphql_public|net|pgbouncer|pgmq|pgsodium|pgsodium_masks|pgtle|realtime|repack|supabase_functions|supabase_migrations|tiger|tiger_data|topology|vault'
@@ -83,8 +91,7 @@ jobs:
           # Roles. Passwords are left out on purpose: set new ones after a real restore. Supabase creates its own
           # roles, so only their timeouts and API settings are kept; roles we added are kept whole.
           own='anon|authenticated|authenticator|service_role|postgres|dashboard_user|pgbouncer|pgtle_admin|pgsodium_[a-z_]+|supabase_[a-z_]+|cli_login_[a-z_]+'
-          docker run --rm --network host -e DB_URL "$PG_IMAGE" \
-            sh -c 'exec pg_dumpall -d "$DB_URL" --roles-only --no-role-passwords --quote-all-identifiers' \
+          pg_dumpall -d "$DB_URL" --roles-only --no-role-passwords --quote-all-identifiers \
             | sed -E \
               -e "s/^CREATE ROLE \"($own)\";/-- &/" \
               -e "s/^ALTER ROLE \"($own)\" WITH /-- &/" \
