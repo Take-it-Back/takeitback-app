@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { Metadata } from "next";
 import { requireAdminPage } from "@/lib/adminAccess";
 import { adminRpc } from "@/lib/adminData";
@@ -6,6 +5,7 @@ import { CASES_VIEW_ROLES } from "@/lib/adminNav";
 import { formatWhen } from "@/lib/adminFormat";
 import { letterStatusLabel, sendMethodLabel } from "@/lib/adminLabels";
 import { Empty, LoadError, MissingMigration, PageHead, Pill } from "@/components/admin/AdminBits";
+import AdminDrawer from "@/components/admin/AdminDrawer";
 
 export const metadata: Metadata = { title: "Letters", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -50,18 +50,11 @@ export default async function LettersPage({ searchParams }: { searchParams: Prom
         </div>
       ) : null}
       {detail?.data ? (
-        <>
-          <a className="admin-drawer-back" href="/app/admin/letters" aria-label="Close letter" />
-          <aside className="admin-drawer" role="dialog" aria-modal="true">
-            <div className="admin-row" style={{ justifyContent: "space-between" }}>
-              <h2 style={{ margin: 0 }}>{detail.data.subject || detail.data.kind}</h2>
-              <Link className="admin-btn" href="/app/admin/letters">Close</Link>
-            </div>
+        <AdminDrawer title={detail.data.subject || detail.data.kind} titleId="letter-drawer-title" closeHref="/app/admin/letters">
             <p className="admin-muted">{detail.data.email} · <a href={`/app/admin/cases?id=${detail.data.case_id}`}>Open the case</a></p>
             <p>Opening the letter text is written to the audit log.</p>
             <pre style={{ whiteSpace: "pre-wrap", fontFamily: "var(--sans)", fontSize: 14 }}>{detail.data.body || "No letter text."}</pre>
-          </aside>
-        </>
+        </AdminDrawer>
       ) : null}
     </div>
   );

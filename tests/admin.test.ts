@@ -62,6 +62,12 @@ test("needs-you count uses the same buckets on Overview and the top bar", async 
   const { needsYouCount } = await import("../lib/adminLabels.ts");
   assert.equal(needsYouCount({ open_support: 2, needs_help: 1, stuck: 1, past_due: 1, privacy_open: 1 }), 6);
 });
+test("nested rule notes never render as object Object", async () => {
+  const { readableText } = await import("../lib/readable.ts");
+  const text = readableText({ texting: { states: { Florida: "FTSA" } } });
+  assert.equal(text.includes("[object Object]"), false);
+  assert.match(text, /Florida/);
+});
 test("admin labels hide raw enums", async () => {
   const { actionLabel, sendMethodLabel, laneLabel } = await import("../lib/adminLabels.ts");
   assert.equal(actionLabel("billing_extend"), "Extended Premium access");

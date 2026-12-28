@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { Metadata } from "next";
 import { requireAdminPage } from "@/lib/adminAccess";
 import { adminRpc } from "@/lib/adminData";
@@ -9,6 +8,7 @@ import { CATEGORY_INFO, STATUS_INFO } from "@/lib/rules";
 import type { CaseStatus, Category } from "@/lib/types";
 import { Empty, LoadError, MissingMigration, PageHead, Pill } from "@/components/admin/AdminBits";
 import ActionForm from "@/components/admin/ActionForm";
+import AdminDrawer from "@/components/admin/AdminDrawer";
 import { addAdminNote, releaseStuckCase } from "../actions";
 
 export const metadata: Metadata = { title: "Cases", robots: { index: false } };
@@ -72,13 +72,7 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
       ) : null}
 
       {detail?.data?.case ? (
-        <>
-          <a className="admin-drawer-back" href="/app/admin/cases" aria-label="Close case" />
-          <aside className="admin-drawer" role="dialog" aria-modal="true" aria-labelledby="case-drawer-title">
-            <div className="admin-row" style={{ justifyContent: "space-between" }}>
-              <h2 id="case-drawer-title" style={{ margin: 0 }}>{detail.data.case.title}</h2>
-              <Link className="admin-btn" href="/app/admin/cases">Close</Link>
-            </div>
+        <AdminDrawer title={detail.data.case.title} titleId="case-drawer-title" closeHref="/app/admin/cases">
             <p className="admin-muted">{detail.data.case.email} · {fightLabel(detail.data.case.category)}</p>
             <p>{detail.data.case.summary || "No summary yet."}</p>
             <h3>Deadlines</h3>
@@ -102,8 +96,7 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
                 <label className="admin-field"><span>Note</span><textarea name="body" required minLength={2} /></label>
               </ActionForm>
             ) : null}
-          </aside>
-        </>
+        </AdminDrawer>
       ) : null}
     </div>
   );

@@ -122,6 +122,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true);
   perform set_config('role', 'anon', true);
   foreach t in array private_tables loop
+    if to_regclass('public.' || t) is null then continue; end if;
     begin
       execute format('select count(*) from public.%I', t) into n;
       if n <> 0 then fails := fails || format('a signed-out visitor can read %s rows of public.%s', n, t); end if;

@@ -105,7 +105,30 @@ export default function AdminShell({
       <div className="admin-main">
         <header className="admin-top">
           <button type="button" className="admin-btn admin-menu-btn" onClick={() => setOpen(true)} aria-label="Open menu">Menu</button>
-          <div className="admin-muted" style={{ whiteSpace: "nowrap" }}>{current?.label || "Admin"}</div>
+          <details className="admin-mobile-menu">
+            <summary className="admin-btn">Menu</summary>
+            <div className="admin-mobile-panel">
+              <div className="admin-side-scroll">
+                <div className="admin-word">Admin</div>
+                <nav aria-label="Admin">
+                  {grouped.map(({ g, items }) => (
+                    <div key={g}>
+                      <div className="admin-group">{g}</div>
+                      {items.map((l) => (
+                        <a key={l.href} href={l.href} className={`admin-link${isAdminLinkActive(l.href, path) ? " on" : ""}`}>{l.label}</a>
+                      ))}
+                    </div>
+                  ))}
+                </nav>
+              </div>
+              <div className="admin-side-foot">
+                <form action="/auth/signout" method="post">
+                  <button type="submit" className="admin-btn" style={{ width: "100%" }}>Sign out</button>
+                </form>
+              </div>
+            </div>
+          </details>
+          <div className="admin-muted admin-crumb" style={{ whiteSpace: "nowrap" }}>{current?.label || "Admin"}</div>
           <form className="admin-search" onSubmit={search}>
             <input id="admin-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search users, cases, tickets. Press /" aria-label="Search" />
           </form>

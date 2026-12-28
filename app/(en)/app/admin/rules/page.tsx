@@ -5,6 +5,8 @@ import { DEPOSIT_RULES } from "@/lib/deposits";
 import compliance from "@/lib/state-law/compliance.json";
 import { PageHead, WaitingOn } from "@/components/admin/AdminBits";
 import ActionForm from "@/components/admin/ActionForm";
+import ReadableValue from "@/components/admin/ReadableValue";
+import { readableText } from "@/lib/readable";
 import { saveReviewNote } from "../actions";
 
 export const metadata: Metadata = { title: "State rules", robots: { index: false } };
@@ -17,14 +19,6 @@ const NAMES: Record<string, string> = {
   medical: "Medical debt",
   insurance: "Insurance appeals and Medicaid hearings",
 };
-
-function cell(v: unknown) {
-  if (v === null || v === undefined || v === "") return "None";
-  if (typeof v === "boolean") return v ? "Yes" : "No";
-  const s = String(v);
-  if (/^https?:\/\//.test(s)) return s;
-  return s;
-}
 
 export default async function RulesReview({ searchParams }: { searchParams: Promise<{ t?: string }> }) {
   const { role } = await requireAdminPage();
@@ -45,7 +39,7 @@ export default async function RulesReview({ searchParams }: { searchParams: Prom
       {meta ? (
         <section className="admin-card">
           <h2>Sources and caveats</h2>
-          {Object.entries(meta).map(([k, v]) => <p key={k}><strong>{k.replace(/_/g, " ")}:</strong> {cell(v)}</p>)}
+          <ReadableValue value={meta} />
         </section>
       ) : null}
       <div className="admin-table-wrap">
@@ -53,16 +47,21 @@ export default async function RulesReview({ searchParams }: { searchParams: Prom
           <thead><tr><th>State</th>{cols.map((c) => <th key={c}>{c.replace(/_/g, " ")}</th>)}</tr></thead>
           <tbody>
             {rows.map(([state, r]) => (
-              <tr key={state}><td data-label="State">{state}</td>{cols.map((c) => <td key={c} data-label={c}>{/^https?:\/\//.test(String(r[c] ?? "")) ? <a href={String(r[c])} target="_blank" rel="noopener noreferrer">Source</a> : cell(r[c])}</td>)}</tr>
+              <tr key={state}>
+                <td data-label="State">{state}</td>
+                {cols.map((c) => (
+                  <td key={c} data-label={c}>
+                    {typeof r[c] === "string" && /^https?:\/\//.test(String(r[c])) ? <a href={String(r[c])} target="_blank" rel="noopener noreferrer">Source</a> : readableText(r[c])}
+                  </td>
+                ))}
+              </tr>
             ))}
           </tbody>
         </table>
       </div>
       <section className="admin-card">
         <h2>Compliance notes</h2>
-        {Object.entries(compliance as Record<string, unknown>).map(([k, v]) => (
-          <p key={k}><strong>{k.replace(/_/g, " ")}:</strong> {typeof v === "object" ? Object.entries(v as Record<string, unknown>).map(([ik, iv]) => `${ik}: ${cell(iv)}`).join(". ") : cell(v)}</p>
-        ))}
+        <ReadableValue value={compliance} />
       </section>
       {role !== "readonly" ? (
         <section className="admin-card">

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { Metadata } from "next";
 import { requireAdminPage } from "@/lib/adminAccess";
 import { adminRpc } from "@/lib/adminData";
@@ -9,6 +8,7 @@ import { caseStatusLabel } from "@/lib/adminLabels";
 import { stripeConfigured } from "@/lib/stripe";
 import { Empty, LoadError, MissingMigration, PageHead, Pill } from "@/components/admin/AdminBits";
 import ActionForm from "@/components/admin/ActionForm";
+import AdminDrawer from "@/components/admin/AdminDrawer";
 import { addAdminNote, runAdminBillingAction, sendPasswordReset, suspendUser } from "../actions";
 
 export const metadata: Metadata = { title: "Users", robots: { index: false } };
@@ -74,13 +74,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
       {list.data ? <p className="admin-muted">{list.data.total === 1 ? "1 account" : `${list.data.total} accounts`}</p> : null}
 
       {detail?.data?.user ? (
-        <>
-          <a className="admin-drawer-back" href="/app/admin/users" aria-label="Close user" />
-          <aside className="admin-drawer" role="dialog" aria-modal="true" aria-labelledby="user-drawer-title">
-            <div className="admin-row" style={{ justifyContent: "space-between" }}>
-              <h2 id="user-drawer-title" style={{ margin: 0 }}>{detail.data.user.full_name || detail.data.user.email}</h2>
-              <Link className="admin-btn" href="/app/admin/users">Close</Link>
-            </div>
+        <AdminDrawer title={detail.data.user.full_name || detail.data.user.email || "Account"} titleId="user-drawer-title" closeHref="/app/admin/users">
             <p className="admin-muted">{detail.data.user.email}</p>
             <p><Pill status={detail.data.user.plan_status || detail.data.user.plan}>{planLabel(detail.data.user.plan, detail.data.user.plan_status)}</Pill></p>
             <h3>Cases</h3>
@@ -126,8 +120,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                 </ActionForm>
               </>
             ) : null}
-          </aside>
-        </>
+        </AdminDrawer>
       ) : null}
     </div>
   );
