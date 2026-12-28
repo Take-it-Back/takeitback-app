@@ -27,11 +27,11 @@ export default function AdminDrawer({
     <>
       <a className="admin-drawer-back" href={closeHref} aria-label={`Close ${title}`} />
       <aside className="admin-drawer" role="dialog" aria-modal="true" aria-labelledby={titleId}>
-        <div className="admin-row" style={{ justifyContent: "space-between" }}>
-          <h2 id={titleId} style={{ margin: 0 }}>{title}</h2>
+        <div className="admin-drawer-head">
+          <h2 id={titleId}>{title}</h2>
           <a className="admin-btn" href={closeHref}>Close</a>
         </div>
-        {children}
+        <div className="admin-drawer-body">{children}</div>
       </aside>
     </>
   );

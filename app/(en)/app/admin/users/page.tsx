@@ -7,7 +7,7 @@ import { formatDay, formatWhen, planLabel, moneyCents } from "@/lib/adminFormat"
 import { caseStatusLabel } from "@/lib/adminLabels";
 import { readIntegrations, runAdminOp } from "@/lib/adminOps";
 import { isAdminLocalPreview } from "@/lib/adminPreview";
-import { Empty, LoadError, MissingMigration, PageHead, Pill } from "@/components/admin/AdminBits";
+import { ActionRow, Empty, LoadError, MissingMigration, PageHead, Pill } from "@/components/admin/AdminBits";
 import { IntegrationWait } from "@/components/admin/IntegrationWait";
 import ActionForm from "@/components/admin/ActionForm";
 import AdminDrawer from "@/components/admin/AdminDrawer";
@@ -94,7 +94,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
           {detail.data.cases.length ? detail.data.cases.map((c) => <div key={c.id}><a href={`/app/admin/cases?id=${c.id}`}>{c.title}</a> · {caseStatusLabel(c.status)}</div>) : <Empty>This person has no cases yet.</Empty>}
           </section>
           {canBill && detail.data.cases.length ? (
-            <details className="admin-card"><summary>Grant a case pass</summary>
+            <details className="admin-fold"><summary>Grant a case pass</summary>
             <ActionForm action={grantCasePassAction} submitLabel="Grant case pass" confirm="Grant a 60-day case pass for the selected case?">
               <input type="hidden" name="userId" value={detail.data.user.id} />
               <label className="admin-field"><span>Case</span>
@@ -112,50 +112,63 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
           <section className="admin-stack"><h3>Notes</h3>
           {detail.data.notes.map((n) => <p key={n.id}>{n.body}<span className="admin-muted"> · {formatWhen(n.created_at)}</span></p>)}
           {role !== "readonly" && role !== "marketing" ? (
+            <div className="admin-note-form">
             <ActionForm action={addAdminNote} submitLabel="Save note">
               <input type="hidden" name="userId" value={detail.data.user.id} />
               <label className="admin-field"><span>Note</span><textarea name="body" required minLength={2} /></label>
             </ActionForm>
+            </div>
           ) : null}
           </section>
           {role === "support" ? (
-            <details className="admin-card"><summary>Account</summary>
+            <details className="admin-fold"><summary>Account</summary>
+              <div className="admin-actions">
+              <ActionRow title="Send password reset" group="user-account-action">
               <ActionForm action={sendPasswordReset} submitLabel="Send password reset">
                 <input type="hidden" name="userId" value={detail.data.user.id} />
                 <label className="admin-field"><span>Reason</span><input name="reason" required minLength={3} /></label>
               </ActionForm>
+              </ActionRow>
+              </div>
             </details>
           ) : null}
           {canBill ? (
-            <details className="admin-card"><summary>Billing and account</summary>
+            <details className="admin-fold"><summary>Billing and account</summary>
               <h3>Billing</h3>
               {source === "apple" || source === "google" ? (
                 <p>{source === "apple" ? "Apple handles this subscription. Cancel or refund it in the App Store." : "Google handles this subscription. Cancel or refund it in Google Play."}</p>
               ) : (
-                <>
+                <div className="admin-actions">
                   {integrations && !preview ? <IntegrationWait status={integrations} keys={["stripe"]} /> : null}
                   {liveCheck && !liveCheck.ok ? <p className="admin-error">{liveCheck.message}</p> : null}
+                  <ActionRow title={extendLabel} group="user-billing-action">
                   <ActionForm action={runAdminBillingAction} submitLabel={extendLabel} confirm={`${extendLabel}?`}>
                     <input type="hidden" name="userId" value={detail.data.user.id} />
                     <input type="hidden" name="action" value="extend" />
                     <label className="admin-field"><span>Days to extend</span><input name="days" type="number" min={1} max={365} defaultValue={30} /></label>
                     <label className="admin-field"><span>Reason</span><input name="reason" required minLength={3} /></label>
                   </ActionForm>
+                  </ActionRow>
                   {stripeLive ? (
                     <>
+                      <ActionRow title="Cancel at period end" group="user-billing-action" danger>
                       <ActionForm action={runAdminBillingAction} submitLabel="Cancel at period end" confirm="Cancel at the end of the paid period? Premium stays until then." danger>
                         <input type="hidden" name="userId" value={detail.data.user.id} />
                         <input type="hidden" name="action" value="cancel_period" />
                         <label className="admin-field"><span>Reason</span><input name="reason" required minLength={3} /></label>
                       </ActionForm>
+                      </ActionRow>
+                      <ActionRow title="Cancel now" group="user-billing-action" danger>
                       <ActionForm action={runAdminBillingAction} submitLabel="Cancel now" confirm="Cancel immediately and end Premium now?" danger>
                         <input type="hidden" name="userId" value={detail.data.user.id} />
                         <input type="hidden" name="action" value="cancel_now" />
                         <label className="admin-field"><span>Reason</span><input name="reason" required minLength={3} /></label>
                       </ActionForm>
+                      </ActionRow>
                     </>
                   ) : null}
                   {chargeRows.some((c) => c.paid && !c.refunded) ? (
+                    <ActionRow title="Refund selected charge" group="user-billing-action" danger>
                     <ActionForm action={runAdminBillingAction} submitLabel="Refund selected charge" confirm="Refund the selected charge?" danger>
                       <input type="hidden" name="userId" value={detail.data.user.id} />
                       <input type="hidden" name="action" value="refund" />
@@ -169,25 +182,34 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                       </label>
                       <label className="admin-field"><span>Reason</span><input name="reason" required minLength={3} /></label>
                     </ActionForm>
+                    </ActionRow>
                   ) : null}
                   {!source && detail.data.user.plan === "premium" ? (
+                    <ActionRow title="End complimentary access" group="user-billing-action" danger>
                     <ActionForm action={endComplimentary} submitLabel="End complimentary access" confirm="End complimentary Premium now?" danger>
                       <input type="hidden" name="userId" value={detail.data.user.id} />
                       <label className="admin-field"><span>Reason</span><input name="reason" required minLength={3} /></label>
                     </ActionForm>
+                    </ActionRow>
                   ) : null}
-                </>
+                </div>
               )}
               <h3>Account</h3>
+              <div className="admin-actions">
+              <ActionRow title="Send password reset" group="user-account-action">
               <ActionForm action={sendPasswordReset} submitLabel="Send password reset">
                 <input type="hidden" name="userId" value={detail.data.user.id} />
                 <label className="admin-field"><span>Reason</span><input name="reason" required minLength={3} /></label>
               </ActionForm>
+              </ActionRow>
+              <ActionRow title={detail.data.user.suspended_at ? "Unsuspend account" : "Suspend account"} group="user-account-action" danger>
               <ActionForm action={suspendUser} submitLabel={detail.data.user.suspended_at ? "Unsuspend account" : "Suspend account"} confirm={detail.data.user.suspended_at ? "Restore this account?" : "Pause this account? They cannot start cases, letters, or sends."} danger>
                 <input type="hidden" name="userId" value={detail.data.user.id} />
                 <input type="hidden" name="suspend" value={detail.data.user.suspended_at ? "0" : "1"} />
                 <label className="admin-field"><span>Reason</span><input name="reason" required minLength={3} /></label>
               </ActionForm>
+              </ActionRow>
+              </div>
             </details>
           ) : null}
         </AdminDrawer>

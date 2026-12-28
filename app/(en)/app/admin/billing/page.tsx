@@ -5,7 +5,7 @@ import { BILLING_VIEW_ROLES } from "@/lib/adminNav";
 import { formatDay, moneyCents } from "@/lib/adminFormat";
 import { PRICES, CASE_PASS } from "@/lib/planRules";
 import { readIntegrations } from "@/lib/adminOps";
-import { Empty, Kpi, LoadError, MissingMigration, PageHead, Pill } from "@/components/admin/AdminBits";
+import { ActionRow, Empty, Kpi, LoadError, MissingMigration, PageHead, Pill } from "@/components/admin/AdminBits";
 import { IntegrationWait } from "@/components/admin/IntegrationWait";
 import ActionForm from "@/components/admin/ActionForm";
 import { revokeCasePassAction } from "../actions";
@@ -62,10 +62,12 @@ export default async function BillingPage() {
                   <span>{p.source} · {moneyCents(p.amount_cents)} · ends {formatDay(p.expires_at)}{p.revoked_at ? " · revoked" : ""}</span>
                 </div>
                 {canWrite && !p.revoked_at && p.ref ? (
+                  <ActionRow title="Revoke case pass" danger>
                   <ActionForm action={revokeCasePassAction} submitLabel="Revoke case pass" confirm="Revoke this case pass?" danger>
                     <input type="hidden" name="ref" value={p.ref} />
                     <label className="admin-field"><span>Reason</span><input name="reason" required minLength={3} /></label>
                   </ActionForm>
+                  </ActionRow>
                 ) : null}
               </div>
             )) : <Empty>No case passes yet.</Empty>}

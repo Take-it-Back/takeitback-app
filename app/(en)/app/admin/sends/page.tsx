@@ -3,7 +3,7 @@ import { requireAdminPage } from "@/lib/adminAccess";
 import { adminRpc } from "@/lib/adminData";
 import { CASES_VIEW_ROLES } from "@/lib/adminNav";
 import { formatWhen, moneyCents } from "@/lib/adminFormat";
-import { Empty, LoadError, MissingMigration, PageHead, Pill } from "@/components/admin/AdminBits";
+import { ActionRow, Empty, LoadError, MissingMigration, PageHead, Pill } from "@/components/admin/AdminBits";
 import { IntegrationWait } from "@/components/admin/IntegrationWait";
 import { readIntegrations } from "@/lib/adminOps";
 import { sendMethodLabel, sendStatusLabel } from "@/lib/adminLabels";
@@ -70,18 +70,24 @@ export default async function SendsPage({ searchParams }: { searchParams: Promis
           {list.data.rows.filter((s) => s.status === "failed" && !s.refunded_at).map((s) => (
             <div key={s.id} className="admin-stack" style={{ padding: "10px 0", borderBottom: "1px solid var(--line)" }}>
               <p>{s.to_name || s.email} · {sendMethodLabel(s.method)}</p>
+              <div className="admin-actions">
               {canRetry && providerOn(s.method) ? (
+                <ActionRow title="Retry send" group={`send-action-${s.id}`}>
                 <ActionForm action={retrySend} submitLabel="Retry send" confirm="Retry this paid send now?">
                   <input type="hidden" name="sendId" value={s.id} />
                   <label className="admin-field"><span>Reason</span><input name="reason" required minLength={3} /></label>
                 </ActionForm>
+                </ActionRow>
               ) : canRetry ? <p className="admin-muted">Retry is off until the {s.method === "fax" ? "fax" : "mail"} provider key is set.</p> : null}
               {canRefund ? (
+                <ActionRow title="Refund this send" group={`send-action-${s.id}`} danger>
                 <ActionForm action={refundSend} submitLabel="Refund this send" confirm="Refund the payment for this send?" danger>
                   <input type="hidden" name="sendId" value={s.id} />
                   <label className="admin-field"><span>Reason</span><input name="reason" required minLength={3} /></label>
                 </ActionForm>
+                </ActionRow>
               ) : null}
+              </div>
             </div>
           ))}
         </section>

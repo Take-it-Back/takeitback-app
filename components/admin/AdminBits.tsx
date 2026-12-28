@@ -45,3 +45,22 @@ export function Kpi({ label, value, sub }: { label: string; value: string; sub?:
     </div>
   );
 }
+
+export function ActionRow({
+  title,
+  danger,
+  group,
+  children,
+}: {
+  title: string;
+  danger?: boolean;
+  group?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <details className={`admin-action${danger ? " is-danger" : ""}`} name={group}>
+      <summary>{title}</summary>
+      <div className="admin-action-panel">{children}</div>
+    </details>
+  );
+}

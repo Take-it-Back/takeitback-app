@@ -35,7 +35,6 @@ export function BarChart({
           ))}
         </div>
       </div>
-      <p className="admin-muted">{valueLabel}. Highest bar is {max}.</p>
     </section>
   );
 }
@@ -77,14 +76,13 @@ export function DayChart({
         </div>
         <div className="admin-chart labeled">
           {points.map((p) => (
-            <span key={p.date} title={`${readableDate(p.date)}: ${p.value}`} style={{ height: p.value === 0 ? 0 : `${(p.value / max) * 100}%`, maxWidth: points.length === 1 ? 48 : undefined, flex: points.length === 1 ? "0 0 48px" : 1 }} />
+            <span key={p.date} title={`${readableDate(p.date)}: ${p.value}`} style={{ height: p.value === 0 ? 0 : `${(p.value / max) * 100}%`, maxWidth: points.length === 1 ? 40 : points.length > 60 ? 8 : 18, flex: points.length === 1 ? "0 0 40px" : 1 }} />
           ))}
         </div>
       </div>
       <div className="admin-chart-x">
         {labels.map((label) => <span key={label}>{label}</span>)}
       </div>
-      <p className="admin-muted">Signups per day. Vertical axis runs from 0 to {max}.</p>
     </section>
   );
 }

@@ -91,8 +91,8 @@ export default function AdminShell({
           </nav>
         </div>
         <div className="admin-side-foot">
-          <div className="admin-stack" style={{ gap: 4, marginBottom: 10 }}>
-            <strong style={{ fontSize: 13, overflowWrap: "anywhere" }}>{email}</strong>
+          <div className="admin-side-id">
+            <strong>{email}</strong>
             <span className="admin-muted">{roleLabel}</span>
           </div>
           <form action="/auth/signout" method="post">
@@ -127,14 +127,16 @@ export default function AdminShell({
               </div>
             </div>
           </details>
-          <div className="admin-muted admin-crumb" style={{ whiteSpace: "nowrap" }}>{current?.label || "Admin"}</div>
+          <div className="admin-crumb">{current?.label || "Admin"}</div>
           {role !== "marketing" ? (
             <form className="admin-search" onSubmit={search}>
               <input id="admin-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search users, cases, tickets. Press /" aria-label="Search" />
             </form>
           ) : <div className="admin-search" />}
-          <span className="admin-env">{envLabel}</span>
-          <a className="admin-btn" href="/app/admin#needs">Needs you {needs}</a>
+          <div className="admin-top-actions">
+            <span className="admin-env">{envLabel}</span>
+            <a className="admin-btn" href="/app/admin#needs">Needs you {needs}</a>
+          </div>
         </header>
         <div className="admin-content">{children}</div>
       </div>

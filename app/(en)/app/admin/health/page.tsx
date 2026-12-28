@@ -8,7 +8,7 @@ import { SCHEDULED_JOBS, nextRunLabel, scheduleLabel, pgCronLabel, pgScheduleLab
 import { plainError } from "@/lib/plainError";
 import { readIntegrations } from "@/lib/adminOps";
 import type { Category } from "@/lib/types";
-import { Empty, Kpi, LoadError, MissingMigration, PageHead, Pill } from "@/components/admin/AdminBits";
+import { ActionRow, Empty, Kpi, LoadError, MissingMigration, PageHead, Pill } from "@/components/admin/AdminBits";
 import { IntegrationList } from "@/components/admin/IntegrationWait";
 import ActionForm from "@/components/admin/ActionForm";
 import { releaseStuckCase, rerunJob } from "../actions";
@@ -50,7 +50,7 @@ export default async function HealthPage() {
         {parts.length ? parts.map((p) => (
           <div key={p.name} className="admin-row" style={{ justifyContent: "space-between", padding: "6px 0" }}>
             <span>{p.name}</span>
-            <Pill status={p.up ? "active" : "failed"}>{p.up ? "Up" : "Down"} · {p.uptime_24h ?? "—"}% today · {p.uptime_30d ?? "—"}% over 30 days</Pill>
+            <Pill status={p.up ? "active" : "failed"}>{p.up ? "Up" : "Down"} · {p.uptime_24h ?? "n/a"}% today · {p.uptime_30d ?? "n/a"}% over 30 days</Pill>
           </div>
         )) : <Empty>No uptime parts reported.</Empty>}
         {(uptime.data?.incidents || []).slice(0, 5).map((i) => (
@@ -66,10 +66,12 @@ export default async function HealthPage() {
               <span className="admin-muted">{formatWhen(c.updated_at)}</span>
             </div>
             {role === "owner" || role === "admin" || role === "support" ? (
+              <ActionRow title="Release stuck scan">
               <ActionForm action={releaseStuckCase} submitLabel="Release stuck scan">
                 <input type="hidden" name="caseId" value={c.id} />
                 <label className="admin-field"><span>Reason</span><input name="reason" required minLength={3} /></label>
               </ActionForm>
+              </ActionRow>
             ) : null}
           </div>
         )) : <Empty>No scans are stuck.</Empty>}

@@ -7,7 +7,7 @@ import { areaLabel, caseStatusLabel, fightLabel, letterStatusLabel, sendMethodLa
 import { plainError } from "@/lib/plainError";
 import { CATEGORY_INFO, STATUS_INFO } from "@/lib/rules";
 import type { CaseStatus, Category } from "@/lib/types";
-import { Empty, LoadError, MissingMigration, PageHead, Pill } from "@/components/admin/AdminBits";
+import { ActionRow, Empty, LoadError, MissingMigration, PageHead, Pill } from "@/components/admin/AdminBits";
 import ActionForm from "@/components/admin/ActionForm";
 import AdminDrawer from "@/components/admin/AdminDrawer";
 import { addAdminNote, messageCaseOwner, releaseStuckCase } from "../actions";
@@ -100,23 +100,31 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
           <section className="admin-stack"><h3>Documents</h3>
           {detail.data.documents.length ? detail.data.documents.map((d) => <div key={d.id}>{d.file_name || d.kind} · {fileType(d.mime_type)} · {formatWhen(d.created_at)}</div>) : <Empty>No documents uploaded.</Empty>}
           </section>
-          <details className="admin-card">
+          <details className="admin-fold">
             <summary>Actions</summary>
+          <div className="admin-actions">
           {detail.data.case.stuck ? (
+            <ActionRow title="Release stuck scan" group="case-action">
             <ActionForm action={releaseStuckCase} submitLabel="Release stuck scan">
               <input type="hidden" name="caseId" value={detail.data.case.id} />
               <label className="admin-field"><span>Reason</span><input name="reason" required minLength={3} /></label>
             </ActionForm>
+            </ActionRow>
           ) : null}
+          <ActionRow title="Message the case owner" group="case-action">
           <ActionForm action={messageCaseOwner} submitLabel="Message the case owner">
             <input type="hidden" name="caseId" value={detail.data.case.id} />
             <label className="admin-field"><span>Subject</span><input name="subject" required minLength={3} defaultValue={`About ${detail.data.case.title}`} /></label>
             <label className="admin-field"><span>Message</span><textarea name="body" required minLength={3} /></label>
           </ActionForm>
+          </ActionRow>
+          <ActionRow title="Save note" group="case-action">
           <ActionForm action={addAdminNote} submitLabel="Save note">
             <input type="hidden" name="caseId" value={detail.data.case.id} />
             <label className="admin-field"><span>Note</span><textarea name="body" required minLength={2} /></label>
           </ActionForm>
+          </ActionRow>
+          </div>
           {detail.data.notes.map((n) => <p key={n.id}>{n.body}<span className="admin-muted"> · {formatWhen(n.created_at)}</span></p>)}
           </details>
         </AdminDrawer>
