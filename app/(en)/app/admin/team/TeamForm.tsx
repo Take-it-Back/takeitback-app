@@ -22,7 +22,7 @@ export default function TeamForm() {
             <option value="readonly">Read only: looks, changes nothing</option>
           </select>
         </label>
-        <button type="submit" className="btn-plain" disabled={busy}>{busy ? "Saving…" : "Add or change"}</button>
+        <button type="submit" className="admin-btn primary" disabled={busy}>{busy ? "Saving" : "Add or change"}</button>
       </div>
       {state.error && <p className="error" role="alert" style={{ margin: 0 }}>{state.error}</p>}
       {state.ok && <p className="small" role="status" style={{ margin: 0 }}>{state.ok}</p>}

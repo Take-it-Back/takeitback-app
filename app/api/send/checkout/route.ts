@@ -12,6 +12,8 @@ export async function POST(request: Request) {
   const { data: auth } = await supabase.auth.getClaims();
   const userId = auth?.claims?.sub;
   if (!userId) return NextResponse.redirect(`${origin}/login`, { status: 303 });
+  const { accountPaused } = await import("@/lib/suspended");
+  if (await accountPaused(supabase, userId)) return NextResponse.redirect(`${origin}/app`, { status: 303 });
 
   const f = await request.formData();
   const letterId = field(f, "letter_id");

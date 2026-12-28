@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { publishableKey, supabaseUrl } from "@/lib/supabase/keys";
 import { adminHostRedirect, APP_ORIGIN, isAdminHost } from "@/lib/adminHost";
+import { isAdminLocalPreview } from "@/lib/adminPreview";
 import { stateFromZip, stateSlug } from "@/lib/legalAid";
 
 // www.takeitback.app is served by the takeitback-site project, which holds no server keys.
@@ -70,6 +71,11 @@ export async function middleware(request: NextRequest) {
   if (rawPath.startsWith("/_next/static/")) return NextResponse.next();
 
   if (rawPath.startsWith("/api/")) return NextResponse.next();
+  if (isAdminLocalPreview() && (rawPath === "/app" || rawPath.startsWith("/app/"))) {
+    const previewHeaders = new Headers(request.headers);
+    previewHeaders.set("x-tib-path", rawPath);
+    return NextResponse.next({ request: { headers: previewHeaders } });
+  }
   if (isAdminHost(host)) {
     if (rawPath === "/robots.txt") return new NextResponse("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain" } });
     const to = adminHostRedirect(rawPath);
@@ -84,7 +90,9 @@ export async function middleware(request: NextRequest) {
   // Public pages: nothing to do here (the session refresh only matters for the app and sign-in).
   if (!isAdminHost(host) && !rawPath.startsWith("/app") && rawPath !== "/login") return NextResponse.next();
 
-  let response = NextResponse.next({ request });
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-tib-path", rawPath);
+  let response = NextResponse.next({ request: { headers: requestHeaders } });
 
   const supabase = createServerClient(
     supabaseUrl(),
@@ -97,7 +105,9 @@ export async function middleware(request: NextRequest) {
         setAll(cookiesToSet) {
           const isAdminHttps = isAdminHost(host) && (request.nextUrl.protocol === "https:" || request.headers.get("x-forwarded-proto") === "https");
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-          response = NextResponse.next({ request });
+          const refreshed = new Headers(request.headers);
+          refreshed.set("x-tib-path", rawPath);
+          response = NextResponse.next({ request: { headers: refreshed } });
           cookiesToSet.forEach(({ name, value, options }) =>
             response.cookies.set(name, value, isAdminHttps ? { ...options, sameSite: "none", secure: true, path: options?.path ?? "/" } : options)
           );

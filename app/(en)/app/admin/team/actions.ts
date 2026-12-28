@@ -20,12 +20,18 @@ export async function setRole(_: TeamState, f: FormData): Promise<TeamState> {
   const { error } = await supabase.rpc("admin_team_set", { p_email: email, p_role: role, p_reason: String(f.get("reason") ?? "") || null });
   if (error) return { error: error.code === "42501" ? "Only an owner can change the team." : clean(error.message) };
   revalidatePath("/app/admin/team");
+  revalidatePath("/app/admin/settings");
   return { ok: `${email} is now ${role === "readonly" ? "read only" : role}.` };
 }
 
-export async function removeMember(f: FormData) {
-  if (!readForm(f, Remove).ok) return;
+export async function removeMember(f: FormData): Promise<{ ok: boolean; message: string }> {
+  if (!readForm(f, Remove).ok) return { ok: false, message: "That team member could not be removed." };
+  const reason = String(f.get("reason") ?? "").trim();
+  if (reason.length < 3) return { ok: false, message: "Enter a short reason." };
   const supabase = await createClient();
-  await supabase.rpc("admin_team_remove", { p_user: String(f.get("user") ?? ""), p_reason: null });
+  const { error } = await supabase.rpc("admin_team_remove", { p_user: String(f.get("user") ?? ""), p_reason: reason });
+  if (error) return { ok: false, message: error.code === "42501" ? "Only an owner can change the team." : clean(error.message) };
   revalidatePath("/app/admin/team");
+  revalidatePath("/app/admin/settings");
+  return { ok: true, message: "Team member removed." };
 }

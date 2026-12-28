@@ -27,9 +27,12 @@ export function cronJob(name: string, run: () => Promise<Record<string, unknown>
     if (!cronAuthorized(req)) return NextResponse.json({ error: "Not allowed" }, { status: 401 });
     try {
       const out = await run();
+      await privileged().rpc("job_run_write", { p_job: name, p_source: "cron", p_ok: true, p_detail: out, p_error: null }).then(() => {}, () => {});
       return NextResponse.json({ ok: true, job: name, ...out });
     } catch (e) {
       Sentry.captureException(e, { tags: { cron: name } });
+      const message = e instanceof Error ? e.message : "Job failed";
+      await privileged().rpc("job_run_write", { p_job: name, p_source: "cron", p_ok: false, p_detail: null, p_error: message }).then(() => {}, () => {});
       return NextResponse.json({ ok: false, job: name, error: "Job failed" }, { status: 500 });
     }
   };

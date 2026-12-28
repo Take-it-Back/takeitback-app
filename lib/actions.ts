@@ -4,9 +4,6 @@ import { getPlan, getCasePremium } from "@/lib/plan";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient, requireUser } from "./supabase/server";
-import { theirDeadline } from "./rules";
-import { theirDeadlineFor } from "./letters";
-import type { Category } from "./types";
 import { US_STATES } from "./states";
 import { sendEmail } from "./email";
 import { serverTrack } from "./server-events";
@@ -22,7 +19,10 @@ function checkIds(...values: string[]) {
 
 
 async function ctx() {
-  return requireUser();
+  const session = await requireUser();
+  const { accountPaused, PAUSED_MESSAGE } = await import("@/lib/suspended");
+  if (await accountPaused(session.supabase, session.user.id)) throw new Error(PAUSED_MESSAGE);
+  return session;
 }
 
 export async function saveLetter(letterId: string, fields: { body: string; subject: string; recipient: string }) {
@@ -40,35 +40,10 @@ export async function markLetterSent(letterId: string, method: string, sentDate:
   method = z.string().max(40).parse(method);
   sentDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).or(z.literal("")).parse(sentDate);
   const { supabase, user } = await ctx();
-  const { data: letter, error } = await supabase
-    .from("letters")
-    .update({ status: "sent", sent_method: method, sent_at: new Date(sentDate + "T12:00:00Z").toISOString() })
-    .eq("id", letterId)
-    .select("case_id, kind")
-    .single();
-  if (error || !letter) throw new Error(error?.message || "Letter not found");
-  const { data: c } = await supabase.from("cases").select("category, stage").eq("id", letter.case_id).single();
-  const td = theirDeadlineFor(letter.kind, theirDeadline((c?.category || "other") as Category, sentDate), sentDate);
-  await Promise.all([
-    supabase.from("deadlines").update({ done: true }).eq("case_id", letter.case_id).eq("owner", "you").eq("done", false),
-    supabase.from("deadlines").insert({ case_id: letter.case_id, user_id: user.id, title: td.title, due_date: td.due, owner: "them", rule_note: td.note }),
-    supabase.from("events").insert({ case_id: letter.case_id, user_id: user.id, title: `Letter sent by ${method}`, happened_at: new Date(sentDate + "T12:00:00Z").toISOString() }),
-    supabase.from("cases").update({ status: "waiting", stage: Math.min(4, (c?.stage || 1) + 1) }).eq("id", letter.case_id),
-  ]);
-  await serverTrack("key_action", user.id, { action: "letter_sent", method });
-  const [{ count: sentCount }, { data: prof }] = await Promise.all([
-    supabase.from("letters").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("status", "sent"),
-    supabase.from("profiles").select("created_at").eq("id", user.id).maybeSingle(),
-  ]);
-  const createdMs = prof?.created_at ? Date.parse(prof.created_at) : NaN;
-  if (sentCount === 1 && Number.isFinite(createdMs)) {
-    const daysSinceSignup = Math.max(0, Math.floor((Date.now() - createdMs) / 86_400_000));
-    if (daysSinceSignup <= 7) {
-      await serverTrack("activated", user.id, { action: "letter_sent", method, within_days: daysSinceSignup });
-    }
-  }
+  const { recordLetterSent } = await import("./letterSent");
+  const result = await recordLetterSent(supabase, letterId, user.id, method, sentDate);
   revalidatePath("/app", "layout");
-  return { ok: true, caseId: letter.case_id };
+  return result;
 }
 
 export async function logCall(caseId: string, formData: FormData) {
@@ -281,10 +256,15 @@ export async function recordHealthConsent() {
 }
 
 /** Withdraw consent to collect health information. Existing cases stay; new scans and forwarded bills ask again. */
-export async function withdrawHealthConsent() {
-  const { supabase, user } = await ctx();
+export async function withdrawHealthConsent(formData?: FormData) {
+  const { supabase } = await requireUser();
   await supabase.rpc("set_health_consent", { p_on: false });
   revalidatePath("/app", "layout");
+  if (formData && String(formData.get("paused") || "") === "1") {
+    const { cookies } = await import("next/headers");
+    (await cookies()).set("tib_paused_notice", "consent", { path: "/app", maxAge: 120 });
+    redirect("/app");
+  }
   redirect("/app/you?consent=withdrawn");
 }
 
@@ -345,8 +325,13 @@ export async function updateProfile(formData: FormData) {
   redirect("/app/you?saved=1");
 }
 
-export async function deleteAccount() {
-  const { supabase, user } = await ctx();
+export async function deleteAccount(formData?: FormData) {
+  if (formData && String(formData.get("paused") || "") === "1" && String(formData.get("confirm") || "").trim() !== "DELETE") {
+    const { cookies } = await import("next/headers");
+    (await cookies()).set("tib_paused_notice", "delete", { path: "/app", maxAge: 120 });
+    redirect("/app");
+  }
+  const { supabase, user } = await requireUser();
   // Remove every file under the user's folder, then the account (rows cascade).
   const { data: caseDirs } = await supabase.storage.from("case-files").list(user.id, { limit: 1000 });
   for (const dir of caseDirs || []) {

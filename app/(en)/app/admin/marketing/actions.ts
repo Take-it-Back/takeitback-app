@@ -82,6 +82,7 @@ export async function importSpend(_: MarketingState, f: FormData): Promise<Marke
     const n = await rpc<number>("admin_import_spend", { p_rows: rows });
     const total = rows.reduce((s, r) => s + Number(r.spend), 0);
     revalidatePath("/app/admin/marketing");
+    revalidatePath("/app/admin/analytics");
     return { ok: `Imported ${n} rows, $${total.toFixed(2)} of spend.` };
   } catch (e) {
     return { error: msg(e) };
@@ -112,6 +113,7 @@ export async function saveCampaign(_: MarketingState, f: FormData): Promise<Mark
     };
     await rpc<string>("admin_campaign_save", { p });
     revalidatePath("/app/admin/marketing");
+    revalidatePath("/app/admin/analytics");
     return { ok: `Saved “${name}”. Tag its links with utm_campaign=${p.utm_campaign ?? "…"} so signups count toward it.` };
   } catch (e) {
     return { error: msg(e) };

@@ -11,6 +11,8 @@ export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.redirect(`${origin}/login?next=/app`, { status: 303 });
+  const { accountPaused } = await import("@/lib/suspended");
+  if (await accountPaused(supabase, user.id)) return NextResponse.redirect(`${origin}/app`, { status: 303 });
   const form = readForm(await request.formData(), z.object({ case_id: z.string().uuid() }).passthrough());
   if (!form.ok) return NextResponse.redirect(`${origin}/app/cases`, { status: 303 });
   const caseId = form.data.case_id;

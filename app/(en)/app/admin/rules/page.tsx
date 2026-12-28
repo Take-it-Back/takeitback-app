@@ -1,12 +1,18 @@
 import type { Metadata } from "next";
-import { requireUser } from "@/lib/supabase/server";
-import { requireAdminRole } from "@/lib/adminRole";
-import { BackLink } from "@/components/ui";
+import { requireAdminPage } from "@/lib/adminAccess";
 import { TABLES, RULES_CHECKED } from "@/lib/stateLaw";
 import { DEPOSIT_RULES } from "@/lib/deposits";
 import compliance from "@/lib/state-law/compliance.json";
+import { PageHead, WaitingOn } from "@/components/admin/AdminBits";
+import ActionForm from "@/components/admin/ActionForm";
+import ReadableValue from "@/components/admin/ReadableValue";
+import { readableText } from "@/lib/readable";
+import { saveReviewNote } from "../actions";
+import { adminRpc } from "@/lib/adminData";
+import { formatWhen } from "@/lib/adminFormat";
+import { LoadError } from "@/components/admin/AdminBits";
 
-export const metadata: Metadata = { title: "State rules review", robots: { index: false } };
+export const metadata: Metadata = { title: "State rules", robots: { index: false } };
 
 const NAMES: Record<string, string> = {
   deposit: "Deposit return deadlines",
@@ -17,17 +23,9 @@ const NAMES: Record<string, string> = {
   insurance: "Insurance appeals and Medicaid hearings",
 };
 
-function cell(v: unknown) {
-  if (v === null || v === undefined || v === "") return <span className="muted">—</span>;
-  if (typeof v === "boolean") return v ? "Yes" : "No";
-  const s = String(v);
-  if (/^https?:\/\//.test(s)) return <a href={s} target="_blank" rel="noopener noreferrer">Source</a>;
-  return s;
-}
-
 export default async function RulesReview({ searchParams }: { searchParams: Promise<{ t?: string }> }) {
-  const { supabase } = await requireUser();
-  await requireAdminRole(supabase);
+  const { supabase, role } = await requireAdminPage();
+  const notes = role === "marketing" ? { data: [], error: null } : await adminRpc<{ at: string; admin_email: string | null; reason: string | null }[]>(supabase, "admin_review_notes", { p_action: "rules_review_note" });
   const { t = "debt" } = await searchParams;
   const all: Record<string, Record<string, unknown>> = { deposit: DEPOSIT_RULES as Record<string, unknown>, ...(TABLES as Record<string, Record<string, unknown>>) };
   const table = all[t] || all.debt;
@@ -36,35 +34,54 @@ export default async function RulesReview({ searchParams }: { searchParams: Prom
   const cols = Array.from(new Set(rows.flatMap(([, r]) => Object.keys(r))));
 
   return (
-    <main id="main" className="app-main wide">
-      <BackLink href="/app/admin" />
-      <div className="stack g8" style={{ margin: "6px 0 18px" }}>
-        <h1 className="page-title">State rules review</h1>
-        <p className="muted" style={{ margin: 0, maxWidth: 680 }}>Every state rule the app shows people, with its source, checked {RULES_CHECKED}. Share this with your lawyer: anything they correct goes in lib/state-law and updates the whole app.</p>
-      </div>
-      <nav className="chips" aria-label="Tables" style={{ marginBottom: 16 }}>
-        {Object.keys(all).map((k) => <a key={k} href={`?t=${k}`} className="chip" aria-current={k === t ? "page" : undefined} style={k === t ? { background: "#1A1A1A", color: "#fff" } : undefined}>{NAMES[k]}</a>)}
+    <div className="admin-stack">
+      <PageHead title="State rules" purpose={`Every state rule the app shows people, with its source, checked ${RULES_CHECKED}. These are review only.`} />
+      <WaitingOn what="lawyer review of these rules" who="counsel" />
+      <nav className="admin-row" aria-label="Rule tables">
+        {Object.keys(all).map((k) => <a key={k} href={`?t=${k}`} className={`admin-btn${k === t ? " primary" : ""}`}>{NAMES[k] || k}</a>)}
       </nav>
-      {meta && (
-        <details className="card" style={{ marginBottom: 16 }}>
-          <summary className="btn-text" style={{ listStyle: "none", justifyContent: "flex-start" }}>Sources and caveats</summary>
-          <pre style={{ whiteSpace: "pre-wrap", fontSize: 13, margin: "12px 0 0" }}>{JSON.stringify(meta, null, 2)}</pre>
-        </details>
-      )}
-      <div className="card" style={{ padding: "8px 12px", overflowX: "auto" }}>
-        <table className="pt" style={{ fontSize: 13.5 }}>
-          <thead><tr><th scope="col">State</th>{cols.map((c) => <th key={c} scope="col">{c.replace(/_/g, " ")}</th>)}</tr></thead>
+      {meta ? (
+        <section className="admin-card">
+          <h2>Sources and caveats</h2>
+          <ReadableValue value={meta} />
+        </section>
+      ) : null}
+      <div className="admin-table-wrap">
+        <table className="admin-table">
+          <thead><tr><th>State</th>{cols.map((c) => <th key={c}>{c.replace(/_/g, " ")}</th>)}</tr></thead>
           <tbody>
             {rows.map(([state, r]) => (
-              <tr key={state}><td style={{ fontWeight: 500 }}>{state}</td>{cols.map((c) => <td key={c} data-label={c}>{cell(r[c])}</td>)}</tr>
+              <tr key={state}>
+                <td data-label="State">{state}</td>
+                {cols.map((c) => (
+                  <td key={c} data-label={c}>
+                    {typeof r[c] === "string" && /^https?:\/\//.test(String(r[c])) ? <a href={String(r[c])} target="_blank" rel="noopener noreferrer">Source</a> : readableText(r[c])}
+                  </td>
+                ))}
+              </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <section className="card stack g8" style={{ marginTop: 20 }}>
-        <span className="eyebrow">Compliance notes</span>
-        <pre style={{ whiteSpace: "pre-wrap", fontSize: 13, margin: 0 }}>{JSON.stringify(compliance, null, 2)}</pre>
+      <section className="admin-card">
+        <h2>Compliance notes</h2>
+        <ReadableValue value={compliance} />
       </section>
-    </main>
+      <section className="admin-card">
+        <h2>Review notes</h2>
+        {notes.error ? <LoadError what="review notes" retryHref="/app/admin/rules" /> : null}
+        {(notes.data || []).map((n, i) => <p key={i}>{n.reason}<span className="admin-muted"> · {n.admin_email || "Admin"} · {formatWhen(n.at)}</span></p>)}
+        {role !== "readonly" ? (
+          <>
+            <p className="admin-muted">Record what counsel said. This does not change the rules in the app.</p>
+            <ActionForm action={saveReviewNote} submitLabel="Save review note">
+              <input type="hidden" name="action" value="rules_review_note" />
+              <input type="hidden" name="target" value="state-rules" />
+              <label className="admin-field"><span>Note</span><textarea name="body" required minLength={3} /></label>
+            </ActionForm>
+          </>
+        ) : null}
+      </section>
+    </div>
   );
 }
