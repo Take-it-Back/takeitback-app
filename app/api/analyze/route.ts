@@ -14,6 +14,8 @@ export async function POST(request: Request) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
+  const { accountPaused, PAUSED_MESSAGE } = await import("@/lib/suspended");
+  if (await accountPaused(supabase, user.id)) return NextResponse.json({ error: PAUSED_MESSAGE }, { status: 403 });
 
   const body = await readJson(request, z.object({ caseId: z.string().uuid().optional() }));
   if (!body.ok) return body.response;

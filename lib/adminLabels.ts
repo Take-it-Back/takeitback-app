@@ -52,14 +52,10 @@ const TARGETS: Record<string, string> = {
 };
 
 const SEND_STATUS: Record<string, string> = {
-  pending: "Pending",
+  pending_payment: "Waiting for payment",
   paid: "Paid",
-  queued: "Queued",
-  mailed: "Mailed",
-  faxed: "Faxed",
-  delivered: "Delivered",
+  sent: "Sent",
   failed: "Failed",
-  refunded: "Refunded",
 };
 
 const SEND_METHOD: Record<string, string> = {
@@ -82,7 +78,7 @@ const SETTINGS: Record<string, string> = {
 const LEAD_STAGE: Record<string, string> = {
   new: "New",
   contacted: "Contacted",
-  proposal: "Proposal",
+  quoted: "Quoted",
   won: "Won",
   lost: "Lost",
 };

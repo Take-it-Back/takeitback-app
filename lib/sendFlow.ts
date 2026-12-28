@@ -25,11 +25,14 @@ export async function completeSend(supabase: SupabaseClient, sendId: string) {
   if (!result.ok) return { ok: false as const, error: result.error, ...base };
   await markLetterSent(send.letter_id, `${SEND_PRICES[send.method as SendMethod].name} (sent for you)`, todayISO());
   try {
-    const { data: u } = await supabase.auth.getUser();
-    if (u?.user?.email) {
-      const { data: prof } = await supabase.from("profiles").select("full_name").eq("id", u.user.id).maybeSingle();
+    const { privileged } = await import("@/lib/supabase/privileged");
+    const ownerId = send.user_id as string;
+    const { data: owner } = await privileged().auth.admin.getUserById(ownerId);
+    const email = owner?.user?.email;
+    if (email) {
+      const { data: prof } = await privileged().from("profiles").select("full_name").eq("id", ownerId).maybeSingle();
       const e = letterSentEmail({ name: prof?.full_name, method: send.method as SendMethod, to: send.to_name || addr?.to?.name || send.fax_number || "them", caseId: send.case_id });
-      await sendEmail(u.user.email, e.subject, e.text, e.html);
+      await sendEmail(email, e.subject, e.text, e.html);
     }
   } catch { /* confirmation email is best effort */ }
   return { ok: true as const, ...base };

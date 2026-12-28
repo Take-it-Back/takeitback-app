@@ -72,7 +72,6 @@ export default function AdminShell({
             <Logo href="/app/admin" size={18} />
           </div>
           <div className="admin-word">Admin</div>
-          <p className="admin-muted" style={{ padding: "0 10px 4px" }}>Scroll for Settings, Audit log, and Roadmap.</p>
           <nav aria-label="Admin">
             {grouped.map(({ g, items }) => (
               <div key={g}>

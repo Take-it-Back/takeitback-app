@@ -16,6 +16,8 @@ export async function POST(request: Request) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Please sign in." }, { status: 401 });
+  const { accountPaused, PAUSED_MESSAGE } = await import("@/lib/suspended");
+  if (await accountPaused(supabase, user.id)) return NextResponse.json({ error: PAUSED_MESSAGE }, { status: 403 });
   const { data: consent } = await supabase.from("profiles").select("health_consent_at").eq("id", user.id).maybeSingle();
   if (!consent?.health_consent_at) return NextResponse.json({ error: "Please agree to how we use AI and handle health information first. You'll see the agreement when you scan a document.", consent: true }, { status: 403 });
   const body = await readJson(request, z.object({ caseId: z.string().uuid().optional(), documentId: z.string().uuid().optional() }));

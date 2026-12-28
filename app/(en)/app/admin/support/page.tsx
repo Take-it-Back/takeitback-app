@@ -8,6 +8,7 @@ import { Empty, LoadError, PageHead, Pill } from "@/components/admin/AdminBits";
 import SupportThread, { type SupportMessage } from "@/components/SupportThread";
 import { SupportReply } from "@/components/Support";
 import { setSupportStatus } from "@/lib/supportActions";
+import AdminTabs from "@/components/admin/AdminTabs";
 
 export const metadata: Metadata = { title: "Support", robots: { index: false } };
 
@@ -37,11 +38,7 @@ export default async function SupportInbox({ searchParams }: { searchParams: Pro
         <input type="search" name="q" defaultValue={sp.q || ""} placeholder="Email, subject, or ticket number" />
         <button className="admin-btn" type="submit">Search</button>
       </form>
-      <nav className="admin-row" aria-label="Filter">
-        {TABS.map(([k, l]) => (
-          <a key={k} href={`/app/admin/support?s=${k}`} className={`admin-btn${tab === k ? " primary" : ""}`}>{l}{k !== "all" && list.data ? ` ${list.data.counts[k] ?? 0}` : ""}</a>
-        ))}
-      </nav>
+      <AdminTabs label="Support inbox" current={`/app/admin/support?s=${tab}`} tabs={TABS.map(([k, l]) => ({ href: `/app/admin/support?s=${k}`, label: `${l}${k !== "all" && list.data ? ` ${list.data.counts[k] ?? 0}` : ""}` }))} />
       {list.error ? <LoadError what="support requests" retryHref="/app/admin/support" /> : null}
       <div className="admin-inbox">
         <div className="admin-inbox-list">

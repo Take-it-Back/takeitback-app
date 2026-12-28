@@ -18,9 +18,9 @@ declare
   -- Tables a signed-out visitor must never read a row from.
   private_tables text[] := array['cases','profiles','letters','documents','deadlines','events','sends','case_passes',
     'case_shares','support_tickets','support_messages','device_tokens','push_subscriptions','ai_usage','ai_calls',
-    'app_errors','app_waitlist','agency_leads','roadmap_items','sal_hub_announcements','portfolio_goals','portfolio_issues','portfolio_messages','portfolio_plan','admin_notes','email_log'];
+    'app_errors','app_waitlist','agency_leads','roadmap_items','sal_hub_announcements','portfolio_goals','portfolio_issues','portfolio_messages','portfolio_plan','admin_notes','email_log','job_runs','support_reply_mail'];
   -- Server-only tables: RLS on with no policy (deny-all to the API). Read only with the secret key.
-  server_only text[] := array['admin_audit_log','admin_roles','agency_leads','app_daily_metrics','campaigns','marketing_spend_daily','portfolio_goals','portfolio_issues','portfolio_messages','portfolio_plan','product_events','roadmap_items','sal_hub_announcements','seo_daily_snapshots','seo_page_edits','seo_sites','admin_notes','email_log'];
+  server_only text[] := array['admin_audit_log','admin_roles','agency_leads','app_daily_metrics','campaigns','marketing_spend_daily','portfolio_goals','portfolio_issues','portfolio_messages','portfolio_plan','product_events','roadmap_items','sal_hub_announcements','seo_daily_snapshots','seo_page_edits','seo_sites','admin_notes','email_log','job_runs','support_reply_mail'];
   -- Tables where more than one SELECT policy is intended (owner plus helpers or case owner).
   multi_select_ok text[] := array['cases','deadlines','documents','events','letters','case_shares'];
   -- SECURITY DEFINER functions a signed-out caller may run. Each one checks BILLING_SECRET, a guest token, or is public on purpose.
@@ -122,7 +122,8 @@ begin
   perform set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true);
   perform set_config('role', 'anon', true);
   foreach t in array private_tables loop
-    if to_regclass('public.' || t) is null then continue; end if;
+    -- Skip only tables this portal adds, and only while the matching migration is not on the live database yet.
+    if to_regclass('public.' || t) is null and t in ('admin_notes', 'email_log', 'job_runs', 'support_reply_mail') then continue; end if;
     begin
       execute format('select count(*) from public.%I', t) into n;
       if n <> 0 then fails := fails || format('a signed-out visitor can read %s rows of public.%s', n, t); end if;

@@ -42,11 +42,20 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       await sendEmail(user.email, w.subject, w.text, w.html).catch(() => null);
     }
   }
+  const { data: announcements } = await supabase.rpc("active_announcements");
+  const notices = Array.isArray(announcements) ? announcements as { id: string; title: string; body: string }[] : [];
   return (
     <div className="app-shell">
       <Suspense>
         <SideBar name={profile?.full_name || user.email || ""} counts={{ open: count ?? 0 }} admin={!!profile?.is_admin} />
       </Suspense>
+      {notices.length ? (
+        <div className="stack g8" style={{ padding: "12px 16px 0" }}>
+          {notices.map((n) => (
+            <p key={n.id} className="panel-orange" style={{ margin: 0 }}><strong>{n.title}</strong> {n.body}</p>
+          ))}
+        </div>
+      ) : null}
       {children}
       <TabBar />
       <AttributionPing />

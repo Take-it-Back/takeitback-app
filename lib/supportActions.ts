@@ -6,7 +6,7 @@ import { createClient, getSessionUser } from "@/lib/supabase/server";
 import { appPlatform } from "@/lib/appContext";
 import { z } from "zod";
 import { readForm } from "@/lib/validate";
-import { notifyCustomerReply, notifyNewTicket, notifyStaffReply, type TicketInfo } from "@/lib/support";
+import { notifyCustomerReply, notifyNewTicket, type TicketInfo } from "@/lib/support";
 import { serverTrack } from "@/lib/server-events";
 
 export type FormState = { error?: string } | undefined;
@@ -61,7 +61,10 @@ export async function replySupportTicket(_: FormState, fd: FormData): Promise<Fo
   const t = data as TicketInfo & { from_staff: boolean; token: string | null };
   if (t.from_staff) {
     await supabase.rpc("admin_log", { p_action: "support.replied", p_target_type: "support_ticket", p_target_id: ticket, p_after: { chars: body.length } });
-    const sent = await notifyStaffReply(t, body).catch(() => ({ ok: false as const }));
+    const { runAdminOp } = await import("@/lib/adminOps");
+    const latest = await supabase.rpc("admin_latest_staff_message", { p_ticket: ticket });
+    const messageId = (latest.data as { id?: string } | null)?.id;
+    const sent = await runAdminOp({ op: "support_reply_email", ticketId: ticket, messageId });
     if (!sent.ok) return { error: "Your reply was saved, but the email to them didn't send. They'll still see it when they open the request." };
   } else {
     await notifyCustomerReply(t, body);

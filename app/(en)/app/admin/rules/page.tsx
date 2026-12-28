@@ -8,6 +8,9 @@ import ActionForm from "@/components/admin/ActionForm";
 import ReadableValue from "@/components/admin/ReadableValue";
 import { readableText } from "@/lib/readable";
 import { saveReviewNote } from "../actions";
+import { adminRpc } from "@/lib/adminData";
+import { formatWhen } from "@/lib/adminFormat";
+import { LoadError } from "@/components/admin/AdminBits";
 
 export const metadata: Metadata = { title: "State rules", robots: { index: false } };
 
@@ -21,7 +24,8 @@ const NAMES: Record<string, string> = {
 };
 
 export default async function RulesReview({ searchParams }: { searchParams: Promise<{ t?: string }> }) {
-  const { role } = await requireAdminPage();
+  const { supabase, role } = await requireAdminPage();
+  const notes = await adminRpc<{ at: string; admin_email: string | null; reason: string | null }[]>(supabase, "admin_review_notes", { p_action: "rules_review_note" });
   const { t = "debt" } = await searchParams;
   const all: Record<string, Record<string, unknown>> = { deposit: DEPOSIT_RULES as Record<string, unknown>, ...(TABLES as Record<string, Record<string, unknown>>) };
   const table = all[t] || all.debt;
@@ -63,17 +67,21 @@ export default async function RulesReview({ searchParams }: { searchParams: Prom
         <h2>Compliance notes</h2>
         <ReadableValue value={compliance} />
       </section>
-      {role !== "readonly" ? (
-        <section className="admin-card">
-          <h2>Review note</h2>
-          <p className="admin-muted">Record what counsel said. This does not change the rules in the app.</p>
-          <ActionForm action={saveReviewNote} submitLabel="Save review note">
-            <input type="hidden" name="action" value="rules_review_note" />
-            <input type="hidden" name="target" value="state-rules" />
-            <label className="admin-field"><span>Note</span><textarea name="body" required minLength={3} /></label>
-          </ActionForm>
-        </section>
-      ) : null}
+      <section className="admin-card">
+        <h2>Review notes</h2>
+        {notes.error ? <LoadError what="review notes" retryHref="/app/admin/rules" /> : null}
+        {(notes.data || []).map((n, i) => <p key={i}>{n.reason}<span className="admin-muted"> · {n.admin_email || "Admin"} · {formatWhen(n.at)}</span></p>)}
+        {role !== "readonly" ? (
+          <>
+            <p className="admin-muted">Record what counsel said. This does not change the rules in the app.</p>
+            <ActionForm action={saveReviewNote} submitLabel="Save review note">
+              <input type="hidden" name="action" value="rules_review_note" />
+              <input type="hidden" name="target" value="state-rules" />
+              <label className="admin-field"><span>Note</span><textarea name="body" required minLength={3} /></label>
+            </ActionForm>
+          </>
+        ) : null}
+      </section>
     </div>
   );
 }

@@ -3,10 +3,12 @@ import { requireAdminPage } from "@/lib/adminAccess";
 import { adminRpc } from "@/lib/adminData";
 import { CASES_VIEW_ROLES } from "@/lib/adminNav";
 import { formatWhen, moneyCents } from "@/lib/adminFormat";
-import { Empty, LoadError, MissingMigration, PageHead, Pill, WaitingOn } from "@/components/admin/AdminBits";
+import { Empty, LoadError, MissingMigration, PageHead, Pill } from "@/components/admin/AdminBits";
+import { IntegrationWait } from "@/components/admin/IntegrationWait";
+import { readIntegrations } from "@/lib/adminOps";
 import { sendMethodLabel, sendStatusLabel } from "@/lib/adminLabels";
 import ActionForm from "@/components/admin/ActionForm";
-import { retrySend } from "../actions";
+import { refundSend, retrySend } from "../actions";
 
 export const metadata: Metadata = { title: "Mail and fax", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -17,19 +19,19 @@ export default async function SendsPage({ searchParams }: { searchParams: Promis
   const { supabase, role } = await requireAdminPage(CASES_VIEW_ROLES);
   const sp = await searchParams;
   const list = await adminRpc<{ total: number; rows: Send[] }>(supabase, "admin_list_sends", { p_search: sp.q || "", p_status: sp.status || "all", p_limit: 50, p_offset: 0 });
-  const mailOn = Boolean(process.env.LOB_API_KEY);
-  const faxOn = Boolean(process.env.TELNYX_API_KEY);
+  const integrations = await readIntegrations();
+  const canWrite = role === "owner" || role === "admin" || role === "support";
   return (
     <div className="admin-stack">
       <PageHead title="Mail and fax" purpose="Certified mail and fax sends, including failures that need a retry." />
-      {!mailOn ? <WaitingOn what="Lob API key for certified mail" who="owner" /> : null}
-      {!faxOn ? <WaitingOn what="Telnyx API key for fax" who="owner" /> : null}
+      <IntegrationWait status={integrations} keys={["lob", "telnyx"]} />
       <form className="admin-filters" method="get">
-        <input type="search" name="q" defaultValue={sp.q || ""} placeholder="Email, recipient, or send id" />
+        <input type="search" name="q" defaultValue={sp.q || ""} placeholder="Email or recipient" />
         <select name="status" defaultValue={sp.status || "all"} aria-label="Status">
           <option value="all">All sends</option>
-          <option value="pending">Pending</option>
-          <option value="mailed">Mailed</option>
+          <option value="pending_payment">Waiting for payment</option>
+          <option value="paid">Paid</option>
+          <option value="sent">Sent</option>
           <option value="failed">Failed</option>
         </select>
         <button className="admin-btn" type="submit">Filter</button>
@@ -55,15 +57,21 @@ export default async function SendsPage({ searchParams }: { searchParams: Promis
           </table>
         </div>
       ) : null}
-      {role !== "readonly" && list.data?.rows.some((s) => s.status === "failed") ? (
+      {canWrite && list.data?.rows.some((s) => s.status === "failed") ? (
         <section className="admin-card">
-          <h2>Retry a failed send</h2>
+          <h2>Failed sends</h2>
           {list.data.rows.filter((s) => s.status === "failed").map((s) => (
-            <ActionForm key={s.id} action={retrySend} submitLabel="Mark pending and retry">
-              <input type="hidden" name="sendId" value={s.id} />
+            <div key={s.id} className="admin-stack" style={{ padding: "10px 0", borderBottom: "1px solid var(--line)" }}>
               <p>{s.to_name || s.email} · {sendMethodLabel(s.method)}</p>
-              <label className="admin-field"><span>Reason</span><input name="reason" required minLength={3} /></label>
-            </ActionForm>
+              <ActionForm action={retrySend} submitLabel="Retry send" confirm="Retry this paid send now?">
+                <input type="hidden" name="sendId" value={s.id} />
+                <label className="admin-field"><span>Reason</span><input name="reason" required minLength={3} /></label>
+              </ActionForm>
+              <ActionForm action={refundSend} submitLabel="Refund this send" confirm="Refund the payment for this send?" danger>
+                <input type="hidden" name="sendId" value={s.id} />
+                <label className="admin-field"><span>Reason</span><input name="reason" required minLength={3} /></label>
+              </ActionForm>
+            </div>
           ))}
         </section>
       ) : null}

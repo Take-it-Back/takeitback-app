@@ -6,67 +6,48 @@ import { requireAdminRole } from "@/lib/adminRole";
 import { isAdminLocalPreview } from "@/lib/adminPreview";
 import { previewWriteBlocked } from "@/lib/adminAccess";
 import { BILLING_WRITE_ROLES, validateBillingAction } from "@/lib/adminBilling";
-import { stripe, stripeConfigured } from "@/lib/stripe";
-import { sendEmail } from "@/lib/email";
+import { runAdminOp } from "@/lib/adminOps";
 
 async function adminClient(roles: Parameters<typeof requireAdminRole>[1]) {
-  if (isAdminLocalPreview()) return { preview: true as const, supabase: null };
-  const { supabase } = await requireUser();
+  if (isAdminLocalPreview()) return { preview: true as const, supabase: null, userId: "" };
+  const { supabase, user } = await requireUser();
   await requireAdminRole(supabase, roles);
-  return { preview: false as const, supabase };
+  return { preview: false as const, supabase, userId: user.id };
 }
 
 export async function runAdminBillingAction(formData: FormData): Promise<{ ok: boolean; message: string }> {
   const gate = await adminClient(BILLING_WRITE_ROLES);
   if (gate.preview) return previewWriteBlocked();
+  const action = String(formData.get("action") || "");
   const parsed = validateBillingAction({
     userId: String(formData.get("userId") || ""),
-    action: String(formData.get("action") || ""),
+    action: action === "cancel_now" || action === "cancel_period" ? "cancel" : action,
     days: formData.get("days") ? Number(formData.get("days")) : null,
     reason: String(formData.get("reason") || ""),
   });
   if (!parsed.ok) return { ok: false, message: parsed.error };
-  const stripeSubId = String(formData.get("stripeSubId") || "").trim() || null;
-  const stripeCustomerId = String(formData.get("stripeCustomerId") || "").trim() || null;
-
-  if (parsed.action === "cancel") {
-    if (stripeSubId && stripeConfigured()) {
-      try {
-        await stripe().subscriptions.cancel(stripeSubId);
-      } catch (err) {
-        return { ok: false, message: err instanceof Error ? err.message : "Stripe cancel failed." };
-      }
-    }
-    const { error } = await gate.supabase!.rpc("admin_billing_adjust", { p_user: parsed.userId, p_action: "cancel", p_days: null, p_reason: parsed.reason });
-    if (error) return { ok: false, message: error.message };
+  if (action === "cancel_period" || action === "cancel_now") {
+    const result = await runAdminOp({ op: "billing_cancel", userId: parsed.userId, mode: action === "cancel_now" ? "immediate" : "period_end", reason: parsed.reason });
     revalidatePath("/app/admin/users");
     revalidatePath("/app/admin/billing");
-    return { ok: true, message: "Subscription canceled and recorded in the audit log." };
+    return result;
   }
-
-  if (parsed.action === "refund") {
-    if (!stripeConfigured()) return { ok: false, message: "Stripe is not configured, so refunds cannot be issued here." };
-    if (!stripeCustomerId) return { ok: false, message: "This account has no Stripe customer on file." };
-    try {
-      const charges = await stripe().charges.list({ customer: stripeCustomerId, limit: 5 });
-      const latest = charges.data.find((c) => c.paid && !c.refunded);
-      if (!latest) return { ok: false, message: "No refundable paid Stripe charge found for this customer." };
-      await stripe().refunds.create({ charge: latest.id, reason: "requested_by_customer" });
-    } catch (err) {
-      return { ok: false, message: err instanceof Error ? err.message : "Stripe refund failed." };
-    }
-    const { error } = await gate.supabase!.rpc("admin_billing_adjust", { p_user: parsed.userId, p_action: "log_refund", p_days: null, p_reason: parsed.reason });
-    if (error) return { ok: false, message: error.message };
+  if (action === "refund") {
+    const result = await runAdminOp({
+      op: "billing_refund",
+      userId: parsed.userId,
+      chargeId: String(formData.get("chargeId") || ""),
+      idempotencyKey: String(formData.get("idempotencyKey") || `refund-${parsed.userId}-${formData.get("chargeId")}`),
+      reason: parsed.reason,
+    });
     revalidatePath("/app/admin/users");
     revalidatePath("/app/admin/billing");
-    return { ok: true, message: "Latest Stripe charge refunded and recorded in the audit log." };
+    return result;
   }
-
-  const { error } = await gate.supabase!.rpc("admin_billing_adjust", { p_user: parsed.userId, p_action: "extend", p_days: parsed.days, p_reason: parsed.reason });
-  if (error) return { ok: false, message: error.message };
+  const result = await runAdminOp({ op: "billing_extend", userId: parsed.userId, days: parsed.days, reason: parsed.reason });
   revalidatePath("/app/admin/users");
   revalidatePath("/app/admin/billing");
-  return { ok: true, message: `Extended Premium access by ${parsed.days} days and logged to the audit trail.` };
+  return result;
 }
 
 export async function addAdminNote(formData: FormData): Promise<{ ok: boolean; message: string }> {
@@ -98,10 +79,12 @@ export async function suspendUser(formData: FormData): Promise<{ ok: boolean; me
 export async function sendPasswordReset(formData: FormData): Promise<{ ok: boolean; message: string }> {
   const gate = await adminClient(["owner", "admin", "support"]);
   if (gate.preview) return previewWriteBlocked();
-  const email = String(formData.get("email") || "").trim();
   const userId = String(formData.get("userId") || "");
   const reason = String(formData.get("reason") || "").trim();
-  if (!email || reason.length < 3) return { ok: false, message: "Email and a short reason are required." };
+  if (!userId || reason.length < 3) return { ok: false, message: "A short reason is required." };
+  const detail = await gate.supabase!.rpc("admin_user_detail", { p_user: userId });
+  const email = (detail.data as { user?: { email?: string | null } } | null)?.user?.email;
+  if (!email) return { ok: false, message: "Could not look up that account's email." };
   const { error } = await gate.supabase!.auth.resetPasswordForEmail(email);
   if (error) return { ok: false, message: "Could not send the reset email." };
   await gate.supabase!.rpc("admin_log", { p_action: "password_reset", p_target_type: "user", p_target_id: userId, p_reason: reason });
@@ -121,8 +104,7 @@ export async function releaseStuckCase(formData: FormData): Promise<{ ok: boolea
 export async function saveRoadmapItem(formData: FormData): Promise<{ ok: boolean; message: string }> {
   const gate = await adminClient(["owner", "admin"]);
   if (gate.preview) return previewWriteBlocked();
-  const p = {
-    id: String(formData.get("id") || ""),
+  const p: Record<string, string> = {
     title: String(formData.get("title") || ""),
     detail: String(formData.get("detail") || ""),
     lane: String(formData.get("lane") || "later"),
@@ -130,7 +112,10 @@ export async function saveRoadmapItem(formData: FormData): Promise<{ ok: boolean
     area: String(formData.get("area") || ""),
     blocked_reason: String(formData.get("blocked_reason") || ""),
     target_on: String(formData.get("target_on") || ""),
+    declined_reason: String(formData.get("declined_reason") || ""),
   };
+  const id = String(formData.get("id") || "");
+  if (id) p.id = id;
   const { error } = await gate.supabase!.rpc("admin_roadmap_save", { p });
   if (error) return { ok: false, message: error.message };
   revalidatePath("/app/admin/roadmap");
@@ -153,40 +138,53 @@ export async function saveAppSetting(formData: FormData): Promise<{ ok: boolean;
 export async function saveAnnouncement(formData: FormData): Promise<{ ok: boolean; message: string }> {
   const gate = await adminClient(["owner", "admin", "marketing"]);
   if (gate.preview) return previewWriteBlocked();
+  const active = String(formData.get("active") || "") === "1";
+  if (active && String(formData.get("confirmCustomers") || "") !== "1") {
+    return { ok: false, message: "Confirm that customers will see this announcement." };
+  }
   const { error } = await gate.supabase!.rpc("admin_announcement_save", {
     p: {
       id: String(formData.get("id") || ""),
       title: String(formData.get("title") || ""),
       body: String(formData.get("body") || ""),
       level: String(formData.get("level") || "info"),
-      active: String(formData.get("active") || "1") === "1",
+      active,
     },
   });
   if (error) return { ok: false, message: error.message };
   revalidatePath("/app/admin/communications");
-  return { ok: true, message: "Announcement saved." };
+  revalidatePath("/app");
+  return { ok: true, message: active ? "Announcement saved. Customers will see it in the app." : "Announcement saved and turned off." };
 }
 
 export async function retrySend(formData: FormData): Promise<{ ok: boolean; message: string }> {
   const gate = await adminClient(["owner", "admin", "support"]);
   if (gate.preview) return previewWriteBlocked();
-  const { error } = await gate.supabase!.rpc("admin_retry_send", { p_send: String(formData.get("sendId") || ""), p_reason: String(formData.get("reason") || "") });
-  if (error) return { ok: false, message: error.message };
+  const result = await runAdminOp({ op: "retry_send", sendId: String(formData.get("sendId") || ""), reason: String(formData.get("reason") || "") });
   revalidatePath("/app/admin/sends");
-  return { ok: true, message: "Send marked pending and recorded in the audit log." };
+  return result;
+}
+
+export async function refundSend(formData: FormData): Promise<{ ok: boolean; message: string }> {
+  const gate = await adminClient(["owner", "admin", "support"]);
+  if (gate.preview) return previewWriteBlocked();
+  const result = await runAdminOp({ op: "refund_send", sendId: String(formData.get("sendId") || ""), reason: String(formData.get("reason") || "") });
+  revalidatePath("/app/admin/sends");
+  return result;
 }
 
 export async function saveReviewNote(formData: FormData): Promise<{ ok: boolean; message: string }> {
   const gate = await adminClient(["owner", "admin", "support"]);
   if (gate.preview) return previewWriteBlocked();
   const body = String(formData.get("body") || "").trim();
-  const action = String(formData.get("action") || "rules_review_note");
+  const action = String(formData.get("action") || "");
+  if (action !== "rules_review_note" && action !== "compliance_note") return { ok: false, message: "Unknown note kind." };
   if (body.length < 3) return { ok: false, message: "Write a short note first." };
   const { error } = await gate.supabase!.rpc("admin_log", { p_action: action, p_target_type: "setting", p_target_id: String(formData.get("target") || "review"), p_reason: body });
   if (error) return { ok: false, message: error.message };
   revalidatePath("/app/admin/rules");
   revalidatePath("/app/admin/compliance");
-  return { ok: true, message: "Note saved to the audit log." };
+  return { ok: true, message: "Note saved." };
 }
 
 export async function updateAgencyLead(formData: FormData): Promise<{ ok: boolean; message: string }> {
@@ -206,9 +204,45 @@ export async function updateAgencyLead(formData: FormData): Promise<{ ok: boolea
 export async function sendAdminTestEmail(formData: FormData): Promise<{ ok: boolean; message: string }> {
   const gate = await adminClient(["owner", "admin"]);
   if (gate.preview) return previewWriteBlocked();
-  const to = String(formData.get("to") || "").trim();
-  if (!to) return { ok: false, message: "Enter the address to send the test to." };
-  const res = await sendEmail(to, "Take it Back admin test", "This is a test email from the Take it Back admin portal.");
-  await gate.supabase!.rpc("admin_log", { p_action: "email_test", p_target_type: "email", p_target_id: to, p_reason: "Admin test send" });
-  return res.ok ? { ok: true, message: "Test email sent." } : { ok: false, message: res.error || "Email is not configured." };
+  return runAdminOp({ op: "test_email", template: String(formData.get("template") || "") });
+}
+
+export async function rerunJob(formData: FormData): Promise<{ ok: boolean; message: string }> {
+  const gate = await adminClient(["owner", "admin"]);
+  if (gate.preview) return previewWriteBlocked();
+  const result = await runAdminOp({ op: "rerun_job", job: String(formData.get("job") || ""), reason: String(formData.get("reason") || "Run now") });
+  revalidatePath("/app/admin/health");
+  return result;
+}
+
+export async function messageCaseOwner(formData: FormData): Promise<{ ok: boolean; message: string }> {
+  const gate = await adminClient(["owner", "admin", "support"]);
+  if (gate.preview) return previewWriteBlocked();
+  const { data, error } = await gate.supabase!.rpc("admin_open_case_ticket", {
+    p_case: String(formData.get("caseId") || ""),
+    p_subject: String(formData.get("subject") || ""),
+    p_body: String(formData.get("body") || ""),
+  });
+  if (error || !data) return { ok: false, message: error?.message || "Could not open the support request." };
+  const ticket = data as { id: string };
+  const sent = await runAdminOp({ op: "support_reply_email", ticketId: ticket.id });
+  revalidatePath("/app/admin/cases");
+  revalidatePath("/app/admin/support");
+  return sent.ok ? { ok: true, message: "Message sent. A support request is open for this case." } : { ok: false, message: "The request was saved, but the email did not send." };
+}
+
+export async function grantCasePassAction(formData: FormData): Promise<{ ok: boolean; message: string }> {
+  const gate = await adminClient(["owner", "admin"]);
+  if (gate.preview) return previewWriteBlocked();
+  const result = await runAdminOp({ op: "grant_case_pass", userId: String(formData.get("userId") || ""), caseId: String(formData.get("caseId") || ""), reason: String(formData.get("reason") || "") });
+  revalidatePath("/app/admin/billing");
+  return result;
+}
+
+export async function revokeCasePassAction(formData: FormData): Promise<{ ok: boolean; message: string }> {
+  const gate = await adminClient(["owner", "admin"]);
+  if (gate.preview) return previewWriteBlocked();
+  const result = await runAdminOp({ op: "revoke_case_pass", ref: String(formData.get("ref") || ""), reason: String(formData.get("reason") || "") });
+  revalidatePath("/app/admin/billing");
+  return result;
 }

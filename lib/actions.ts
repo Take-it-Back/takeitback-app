@@ -22,7 +22,10 @@ function checkIds(...values: string[]) {
 
 
 async function ctx() {
-  return requireUser();
+  const session = await requireUser();
+  const { accountPaused, PAUSED_MESSAGE } = await import("@/lib/suspended");
+  if (await accountPaused(session.supabase, session.user.id)) throw new Error(PAUSED_MESSAGE);
+  return session;
 }
 
 export async function saveLetter(letterId: string, fields: { body: string; subject: string; recipient: string }) {

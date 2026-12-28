@@ -60,7 +60,9 @@ function previewFor(fn: string, args: Record<string, unknown>): unknown {
     case "admin_letter_detail":
       return { ...previewSeed.letters[0], body: "Please send an itemized bill and pause collection while this is reviewed." };
     case "admin_list_sends":
-      return { total: previewSeed.sends.length, rows: previewSeed.sends };
+      const status = String(args.p_status || "all");
+      const rows = previewSeed.sends.filter((s) => status === "all" || s.status === status);
+      return { total: rows.length, rows };
     case "admin_billing_overview":
       return previewSeed.billing;
     case "admin_health":
@@ -78,7 +80,7 @@ function previewFor(fn: string, args: Record<string, unknown>): unknown {
       return previewSeed.waitlist;
     case "admin_agency_leads":
       return previewSeed.leads;
-    case "admin_email_log":
+    case "admin_email_log_legacy":
       return previewSeed.emails;
     case "admin_announcements":
       return previewSeed.announcements;
@@ -97,7 +99,13 @@ function previewFor(fn: string, args: Record<string, unknown>): unknown {
     case "admin_search":
       return { users: previewSeed.users.slice(0, 2), cases: previewSeed.cases.slice(0, 2), tickets: previewSeed.tickets };
     case "uptime_status":
-      return { ok: true, checks: [{ name: "www", ok: true }, { name: "app", ok: true }, { name: "admin", ok: true }] };
+      return { checked_at: "2026-12-28T18:25:00.000Z", parts: [{ name: "Website", up: true, uptime_24h: 100, uptime_30d: 99.9 }, { name: "App", up: true, uptime_24h: 100, uptime_30d: 99.8 }, { name: "Admin", up: true, uptime_24h: 100, uptime_30d: 100 }], incidents: [] };
+    case "admin_job_runs":
+      return { runs: [{ job: "uptime", source: "cron", started_at: "2026-12-28T18:25:00.000Z", finished_at: "2026-12-28T18:25:00.000Z", ok: true, error: null }], pg_cron: [{ name: "takeitback-daily-metrics", schedule: "30 1 * * *", active: true }] };
+    case "admin_review_notes":
+      return [{ at: "2026-12-28T18:25:00.000Z", admin_email: "owner@takeitback.local", reason: "Counsel is reviewing the deposit table." }];
+    case "admin_email_log":
+      return { total: previewSeed.emails.length, rows: previewSeed.emails };
     default:
       return null;
   }

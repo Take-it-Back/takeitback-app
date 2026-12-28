@@ -40,7 +40,8 @@ export const previewSeed = {
     { id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", case_id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", user_id: "11111111-1111-4111-8111-111111111111", email: "maria@example.com", kind: "validation", recipient: "Midland Credit", subject: "Debt validation", status: "draft", sent_at: null, sent_method: null, created_at: "2026-12-13T18:00:00.000Z" },
   ],
   sends: [
-    { id: "ffffffff-ffff-4fff-8fff-ffffffffffff", case_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", letter_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", user_id: "11111111-1111-4111-8111-111111111111", email: "maria@example.com", method: "mail", status: "mailed", price_cents: 899, to_name: "Riverside Medical", error: null, created_at: "2026-12-21T16:05:00.000Z", updated_at: "2026-12-22T10:00:00.000Z" },
+    { id: "ffffffff-ffff-4fff-8fff-ffffffffffff", case_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", letter_id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", user_id: "11111111-1111-4111-8111-111111111111", email: "maria@example.com", method: "mail", status: "sent", price_cents: 899, to_name: "Riverside Medical", error: null, created_at: "2026-12-21T16:05:00.000Z", updated_at: "2026-12-22T10:00:00.000Z" },
+    { id: "abababab-abab-4aba-8aba-abababababab", case_id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", letter_id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", user_id: "11111111-1111-4111-8111-111111111111", email: "maria@example.com", method: "fax", status: "failed", price_cents: 199, to_name: "Midland Credit", error: "Fax line busy", created_at: "2026-12-22T16:05:00.000Z", updated_at: "2026-12-22T16:10:00.000Z" },
   ],
   tickets: [
     { id: "99999999-9999-4999-8999-999999999999", number: 1042, email: "maria@example.com", name: "Maria Lopez", topic: "scan", subject: "My scan is stuck", status: "open", platform: "ios", signed_in: true, last_message_at: now, last_body: "It still says reading.", last_from_staff: false, messages: 1 },

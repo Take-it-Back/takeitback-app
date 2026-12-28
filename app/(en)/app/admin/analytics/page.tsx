@@ -1,11 +1,11 @@
-import Link from "next/link";
 import type { Metadata } from "next";
 import { requireAdminPage } from "@/lib/adminAccess";
 import { adminRpc } from "@/lib/adminData";
 import { RETENTION_VIEW_ROLES } from "@/lib/adminNav";
 import { Empty, Kpi, LoadError, PageHead } from "@/components/admin/AdminBits";
 import { DayChart } from "@/components/admin/AdminChart";
-import { formatDay } from "@/lib/adminFormat";
+import AdminTabs from "@/components/admin/AdminTabs";
+import { formatDay, moneyCents } from "@/lib/adminFormat";
 import { platformLabel } from "@/lib/adminLabels";
 import { ImportSpend, NewCampaign } from "../marketing/Forms";
 
@@ -16,60 +16,121 @@ type Cohort = { cohort_week: string; signups: number; activated_7d: number; acti
 type Marketing = {
   channels: { channel: string; signups: number; activated: number; trials: number; paid: number }[];
   daily: { date: string; signups: number }[];
-  spend: { platform: string; spend_cents: number }[];
+  campaigns: { utm_campaign: string; source: string | null; medium: string | null; signups: number; paid: number; spend_cents: number }[];
+  spend: { platform: string; spend_cents: number; impressions?: number; clicks?: number; conversions?: number }[];
   new_paying: number;
   attributed_share: number | null;
+  campaign_list: { id: string; name: string; channel: string; platform: string | null; status: string; budget_cents: number | null; start_date: string | null }[];
 };
 
-export default async function AnalyticsPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+const pct = (n: number, d: number) => (d ? `${Math.round((n / d) * 100)}%` : "0%");
+
+export default async function AnalyticsPage({ searchParams }: { searchParams: Promise<{ view?: string; days?: string }> }) {
   const { supabase, role } = await requireAdminPage(RETENTION_VIEW_ROLES);
-  const view = (await searchParams).view === "marketing" ? "marketing" : "retention";
-  const cohorts = await adminRpc<Cohort[]>(supabase, "admin_retention_cohorts", { p_weeks: 12 });
-  const marketing = await adminRpc<Marketing>(supabase, "admin_marketing", { p_days: 30 });
-  const waitlist = await adminRpc<{ id: number; email: string; platform: string; created_at: string }[]>(supabase, "admin_waitlist");
-  const spend = (marketing.data?.spend || []).reduce((s, r) => s + r.spend_cents, 0) / 100;
-  const signups = (marketing.data?.channels || []).reduce((s, r) => s + r.signups, 0);
+  const sp = await searchParams;
+  const view = sp.view === "marketing" ? "marketing" : "retention";
+  const days = [7, 30, 90, 365].includes(Number(sp.days)) ? Number(sp.days) : 30;
+  const cohorts = view === "retention" ? await adminRpc<Cohort[]>(supabase, "admin_retention_cohorts", { p_weeks: 12 }) : null;
+  const marketing = view === "marketing" ? await adminRpc<Marketing>(supabase, "admin_marketing", { p_days: days }) : null;
+  const waitlist = view === "marketing" ? await adminRpc<{ id: number; email: string; platform: string; created_at: string }[]>(supabase, "admin_waitlist") : null;
+  const spend = (marketing?.data?.spend || []).reduce((s, r) => s + r.spend_cents, 0);
+  const signups = (marketing?.data?.channels || []).reduce((s, r) => s + r.signups, 0);
+  const canWrite = role === "owner" || role === "admin" || role === "marketing";
 
   return (
     <div className="admin-stack">
       <PageHead title="Analytics" purpose="Growth, activation, retention, and where signups come from." />
-      <div className="admin-row">
-        <Link className={`admin-btn${view === "retention" ? " primary" : ""}`} href="/app/admin/analytics?view=retention">Retention</Link>
-        <Link className={`admin-btn${view === "marketing" ? " primary" : ""}`} href="/app/admin/analytics?view=marketing">Marketing</Link>
-      </div>
+      <AdminTabs label="Analytics views" current={view === "marketing" ? "/app/admin/analytics?view=marketing" : "/app/admin/analytics?view=retention"} tabs={[
+        { href: "/app/admin/analytics?view=retention", label: "Retention" },
+        { href: "/app/admin/analytics?view=marketing", label: "Marketing" },
+      ]} />
       {view === "retention" ? (
         <>
-          {cohorts.error ? <LoadError what="retention" retryHref="/app/admin/analytics" /> : null}
+          {cohorts?.error ? <LoadError what="retention" retryHref="/app/admin/analytics" /> : null}
           <div className="admin-table-wrap">
             <table className="admin-table">
-              <thead><tr><th>Signup week</th><th>Signups</th><th>Activated</th><th>Week 1</th><th>Week 4</th><th>Paid</th></tr></thead>
+              <thead><tr><th>Signup week</th><th>Signups</th><th>Activated</th><th>Week 1</th><th>Week 2</th><th>Week 4</th><th>Paid</th></tr></thead>
               <tbody>
-                {(cohorts.data || []).map((r) => (
+                {(cohorts?.data || []).map((r) => (
                   <tr key={r.cohort_week}>
                     <td data-label="Week">{formatDay(r.cohort_week)}</td>
                     <td data-label="Signups" className="num">{r.signups}</td>
-                    <td data-label="Activated" className="num">{r.activated_7d}</td>
-                    <td data-label="Week 1" className="num">{r.active_w1}</td>
-                    <td data-label="Week 4" className="num">{r.active_w4}</td>
-                    <td data-label="Paid" className="num">{r.paid}</td>
+                    <td data-label="Activated" className="num">{r.activated_7d} · {pct(r.activated_7d, r.signups)}</td>
+                    <td data-label="Week 1" className="num">{r.active_w1} · {pct(r.active_w1, r.signups)}</td>
+                    <td data-label="Week 2" className="num">{r.active_w2} · {pct(r.active_w2, r.signups)}</td>
+                    <td data-label="Week 4" className="num">{r.active_w4} · {pct(r.active_w4, r.signups)}</td>
+                    <td data-label="Paid" className="num">{r.paid} · {pct(r.paid, r.signups)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          {cohorts.data && !cohorts.data.length ? <Empty>No signup cohorts in the last 12 weeks.</Empty> : null}
+          {cohorts?.data && !cohorts.data.length ? <Empty>No signup cohorts in the last 12 weeks.</Empty> : null}
         </>
       ) : (
         <>
-          {marketing.error ? <LoadError what="marketing" retryHref="/app/admin/analytics?view=marketing" /> : null}
+          <form className="admin-filters" method="get">
+            <input type="hidden" name="view" value="marketing" />
+            <label className="admin-field"><span>Date range</span>
+              <select name="days" defaultValue={String(days)}>
+                <option value="7">Last 7 days</option>
+                <option value="30">Last 30 days</option>
+                <option value="90">Last 90 days</option>
+                <option value="365">Last year</option>
+              </select>
+            </label>
+            <button className="admin-btn" type="submit">Apply</button>
+          </form>
+          {marketing?.error ? <LoadError what="marketing" retryHref="/app/admin/analytics?view=marketing" /> : null}
           <div className="admin-kpis">
-            <Kpi label="Signups, 30 days" value={String(signups)} sub={`${marketing.data?.attributed_share ?? 0}% have a known source`} />
-            <Kpi label="Ad spend" value={`$${spend.toFixed(0)}`} />
-            <Kpi label="New paying" value={String(marketing.data?.new_paying ?? 0)} />
-            <Kpi label="Waitlist" value={String(waitlist.data?.length ?? 0)} />
+            <Kpi label={`Signups, ${days} days`} value={String(signups)} sub={`${marketing?.data?.attributed_share ?? 0}% have a known source`} />
+            <Kpi label="Ad spend" value={moneyCents(spend)} />
+            <Kpi label="New paying" value={String(marketing?.data?.new_paying ?? 0)} />
+            <Kpi label="Waitlist" value={String(waitlist?.data?.length ?? 0)} />
           </div>
-          <DayChart title="Signups by day" points={(marketing.data?.daily || []).map((d) => ({ date: d.date, value: d.signups }))} />
-          {role !== "readonly" ? (
+          <DayChart title="Signups by day" points={(marketing?.data?.daily || []).map((d) => ({ date: d.date, value: d.signups }))} />
+          <section className="admin-card">
+            <h2>Channels</h2>
+            {(marketing?.data?.channels || []).length ? (
+              <div className="admin-table-wrap">
+                <table className="admin-table">
+                  <thead><tr><th>Channel</th><th>Signups</th><th>Activated</th><th>Trials</th><th>Paid</th></tr></thead>
+                  <tbody>
+                    {(marketing?.data?.channels || []).map((c) => (
+                      <tr key={c.channel}><td>{c.channel}</td><td className="num">{c.signups}</td><td className="num">{c.activated}</td><td className="num">{c.trials}</td><td className="num">{c.paid}</td></tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : <Empty>No channel data in this range.</Empty>}
+          </section>
+          <section className="admin-card">
+            <h2>Campaign performance</h2>
+            {(marketing?.data?.campaigns || []).length ? (marketing?.data?.campaigns || []).map((c) => (
+              <div key={`${c.utm_campaign}-${c.source}`} className="admin-row" style={{ justifyContent: "space-between", padding: "6px 0" }}>
+                <span>{c.utm_campaign} · {c.source || "unknown"}</span>
+                <span>{c.signups} signups · {c.paid} paid · {moneyCents(c.spend_cents)}</span>
+              </div>
+            )) : <Empty>No campaign tags in this range.</Empty>}
+          </section>
+          <section className="admin-card">
+            <h2>Spend by platform</h2>
+            {(marketing?.data?.spend || []).length ? (marketing?.data?.spend || []).map((s) => (
+              <div key={s.platform} className="admin-row" style={{ justifyContent: "space-between", padding: "6px 0" }}>
+                <span>{s.platform}</span><span>{moneyCents(s.spend_cents)}</span>
+              </div>
+            )) : <Empty>No ad spend imported for this range.</Empty>}
+          </section>
+          <section className="admin-card">
+            <h2>Planned campaigns</h2>
+            {(marketing?.data?.campaign_list || []).length ? (marketing?.data?.campaign_list || []).map((c) => (
+              <div key={c.id} className="admin-row" style={{ justifyContent: "space-between", padding: "6px 0" }}>
+                <span>{c.name} · {c.channel}{c.platform ? ` · ${c.platform}` : ""}</span>
+                <span>{c.status}{c.start_date ? ` · ${formatDay(c.start_date)}` : ""}</span>
+              </div>
+            )) : <Empty>No planned campaigns yet.</Empty>}
+          </section>
+          {canWrite ? (
             <>
               <section className="admin-card"><h2>Import ad spend</h2><ImportSpend /></section>
               <section className="admin-card"><h2>Plan a campaign</h2><NewCampaign /></section>
@@ -77,7 +138,8 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
           ) : null}
           <section className="admin-card">
             <h2>App waitlist</h2>
-            {(waitlist.data || []).length ? (waitlist.data || []).map((w) => <div key={w.id}>{w.email} · {platformLabel(w.platform)}</div>) : <Empty>No waitlist signups yet.</Empty>}
+            {waitlist?.error ? <LoadError what="the waitlist" retryHref="/app/admin/analytics?view=marketing" /> : null}
+            {(waitlist?.data || []).length ? (waitlist?.data || []).map((w) => <div key={w.id}>{w.email} · {platformLabel(w.platform)}</div>) : <Empty>No waitlist signups yet.</Empty>}
           </section>
         </>
       )}
