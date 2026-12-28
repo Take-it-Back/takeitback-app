@@ -29,7 +29,7 @@ export function ImportSpend() {
           </select>
         </Field>
       </div>
-      <div><button className="btn-plain" disabled={pending}>{pending ? "Importing…" : "Import spend"}</button><Note s={s} /></div>
+      <div><button className="admin-btn primary" disabled={pending}>{pending ? "Importing" : "Import spend"}</button><Note s={s} /></div>
     </form>
   );
 }
@@ -51,7 +51,7 @@ export function NewCampaign() {
       <Field label="Start"><input name="start_date" type="date" className="input" /></Field>
       <Field label="End"><input name="end_date" type="date" className="input" /></Field>
       <Field label="Objective" wide><input name="objective" className="input" placeholder="Paid signups from people fighting a medical bill" /></Field>
-      <div style={{ gridColumn: "1 / -1" }}><button className="btn-plain" disabled={pending}>{pending ? "Saving…" : "Save campaign"}</button><Note s={s} /></div>
+      <div style={{ gridColumn: "1 / -1" }}><button className="admin-btn primary" disabled={pending}>{pending ? "Saving" : "Save campaign"}</button><Note s={s} /></div>
     </form>
   );
 }

@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { publishableKey, supabaseUrl } from "@/lib/supabase/keys";
 import { adminHostRedirect, APP_ORIGIN, isAdminHost } from "@/lib/adminHost";
+import { isAdminLocalPreview } from "@/lib/adminPreview";
 import { stateFromZip, stateSlug } from "@/lib/legalAid";
 
 // www.takeitback.app is served by the takeitback-site project, which holds no server keys.
@@ -70,6 +71,7 @@ export async function middleware(request: NextRequest) {
   if (rawPath.startsWith("/_next/static/")) return NextResponse.next();
 
   if (rawPath.startsWith("/api/")) return NextResponse.next();
+  if (isAdminLocalPreview() && (rawPath === "/app/admin" || rawPath.startsWith("/app/admin/"))) return NextResponse.next();
   if (isAdminHost(host)) {
     if (rawPath === "/robots.txt") return new NextResponse("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain" } });
     const to = adminHostRedirect(rawPath);

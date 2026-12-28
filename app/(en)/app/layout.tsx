@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/supabase/server";
+import { isAdminLocalPreview } from "@/lib/adminPreview";
 import { SideBar, TabBar } from "@/components/AppNav";
 import AttributionPing from "@/components/AttributionPing";
 import { cookies } from "next/headers";
@@ -10,11 +11,21 @@ import { welcomeEmail } from "@/lib/emails/templates";
 export const metadata: Metadata = { title: "Your cases", robots: { index: false } };
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  if (isAdminLocalPreview()) return <div className="app-shell">{children}</div>;
   const { supabase, user } = await requireUser();
   const [{ data: profile }, { count }] = await Promise.all([
     supabase.from("profiles").select("full_name, is_admin, referred_by, language, created_at, welcome_sent_at").eq("id", user.id).maybeSingle(),
     supabase.from("cases").select("id", { count: "exact", head: true }).not("status", "in", "(won,settled,closed)"),
   ]);
+  const { data: hold } = await supabase.from("profiles").select("suspended_at").eq("id", user.id).maybeSingle();
+  if (hold && "suspended_at" in hold && hold.suspended_at && !profile?.is_admin) {
+    return (
+      <main id="main" className="app-main">
+        <h1 className="page-title">Account paused</h1>
+        <p>This account is paused. Write to hello@takeitback.app if you think that is a mistake.</p>
+      </main>
+    );
+  }
   // Invited by a friend? Link the accounts once (the database only allows it for new accounts).
   const jar = await cookies();
   const ref = jar.get("tib_ref")?.value;

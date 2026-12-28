@@ -26,14 +26,19 @@ test("validateBillingAction enforces UUID, action, days, and audit reason", () =
   assert.equal(okRefund.ok, true);
 });
 
-test("adminLinks exposes users, retention, and compliance to authorized roles", () => {
+test("adminLinks exposes users, analytics, and compliance to authorized roles", () => {
   const ownerHrefs = adminLinks("owner").map((l) => l.href);
   assert.ok(ownerHrefs.includes("/app/admin/users"));
-  assert.ok(ownerHrefs.includes("/app/admin/retention"));
+  assert.ok(ownerHrefs.includes("/app/admin/analytics"));
   assert.ok(ownerHrefs.includes("/app/admin/compliance"));
+  assert.ok(ownerHrefs.includes("/app/admin/billing"));
 
   const mktHrefs = adminLinks("marketing").map((l) => l.href);
-  assert.ok(mktHrefs.includes("/app/admin/retention"));
+  assert.ok(mktHrefs.includes("/app/admin/analytics"));
   assert.ok(!mktHrefs.includes("/app/admin/users"));
   assert.ok(!mktHrefs.includes("/app/admin/compliance"));
+});
+
+test("support cannot run billing writes", () => {
+  assert.equal(canRunBillingAction("support"), false);
 });

@@ -35,7 +35,7 @@ function isSafeRelativePath(path: unknown): path is string {
   }
 }
 
-export default function SalHubBridge({ sessionExpired = false }: { sessionExpired?: boolean }) {
+export default function SalHubBridge({ sessionExpired = false, badges }: { sessionExpired?: boolean; badges?: { openSupport?: number; recentErrors?: number } }) {
   const pathname = usePathname();
   const router = useRouter();
 
@@ -79,10 +79,11 @@ export default function SalHubBridge({ sessionExpired = false }: { sessionExpire
     if (!isEmbedded()) return;
     const fullPath = window.location.pathname + window.location.search;
     postToHub({ type: "route", path: fullPath, title: document.title });
+    if (badges) postToHub({ type: "badges", openSupport: badges.openSupport ?? 0, recentErrors: badges.recentErrors ?? 0 });
     if (sessionExpired || /\/(login|sign-in|signin)(\/|$)/i.test(pathname ?? "")) {
       postToHub({ type: "session_expired" });
     }
-  }, [pathname, sessionExpired]);
+  }, [pathname, sessionExpired, badges]);
 
   return null;
 }

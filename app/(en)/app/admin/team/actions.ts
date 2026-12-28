@@ -20,6 +20,7 @@ export async function setRole(_: TeamState, f: FormData): Promise<TeamState> {
   const { error } = await supabase.rpc("admin_team_set", { p_email: email, p_role: role, p_reason: String(f.get("reason") ?? "") || null });
   if (error) return { error: error.code === "42501" ? "Only an owner can change the team." : clean(error.message) };
   revalidatePath("/app/admin/team");
+  revalidatePath("/app/admin/settings");
   return { ok: `${email} is now ${role === "readonly" ? "read only" : role}.` };
 }
 
@@ -28,4 +29,5 @@ export async function removeMember(f: FormData) {
   const supabase = await createClient();
   await supabase.rpc("admin_team_remove", { p_user: String(f.get("user") ?? ""), p_reason: null });
   revalidatePath("/app/admin/team");
+  revalidatePath("/app/admin/settings");
 }

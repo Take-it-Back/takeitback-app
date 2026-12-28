@@ -1,133 +1,58 @@
-import Link from "next/link";
 import type { Metadata } from "next";
-import { requireUser } from "@/lib/supabase/server";
-import { requireAdminRole } from "@/lib/adminRole";
-import { COMPLIANCE_VIEW_ROLES } from "@/lib/adminBilling";
+import { requireAdminPage } from "@/lib/adminAccess";
+import { adminRpc } from "@/lib/adminData";
+import { COMPLIANCE_VIEW_ROLES } from "@/lib/adminNav";
+import { formatDay } from "@/lib/adminFormat";
+import { Empty, Kpi, LoadError, PageHead, Pill, WaitingOn } from "@/components/admin/AdminBits";
+import { supportStatusLabel, topicLabel } from "@/lib/adminLabels";
+import ActionForm from "@/components/admin/ActionForm";
+import { saveReviewNote } from "../actions";
 
-export const metadata: Metadata = { title: "Compliance and data requests", robots: { index: false } };
+export const metadata: Metadata = { title: "Compliance", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
-type DataTicket = { id: string; number: number; email: string; topic: string; subject: string; status: string; created_at: string };
-type AuditRow = { at: string; admin_email: string | null; action: string; target_type: string | null; target_id: string | null; reason: string | null };
-type ComplianceOverview = {
-  total_users: number;
-  health_consented: number;
-  sms_consented: number;
-  data_tickets_open: number;
-  data_tickets_closed: number;
-  recent_data_tickets: DataTicket[];
-  recent_compliance_audit: AuditRow[];
+type Overview = {
+  total_users: number; health_consented: number; sms_consented: number; data_tickets_open: number; data_tickets_closed: number;
+  recent_data_tickets: { id: string; number: number; email: string; topic: string; subject: string; status: string; created_at: string }[];
 };
 
-const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-
-export default async function AdminCompliancePage() {
-  const { supabase } = await requireUser();
-  await requireAdminRole(supabase, COMPLIANCE_VIEW_ROLES);
-
-  const { data } = await supabase.rpc("admin_compliance_overview");
-  const ov = (data as ComplianceOverview | null) ?? {
-    total_users: 0,
-    health_consented: 0,
-    sms_consented: 0,
-    data_tickets_open: 0,
-    data_tickets_closed: 0,
-    recent_data_tickets: [],
-    recent_compliance_audit: [],
-  };
-
+export default async function CompliancePage() {
+  const { supabase, role } = await requireAdminPage(COMPLIANCE_VIEW_ROLES);
+  const ov = await adminRpc<Overview>(supabase, "admin_compliance_overview");
   return (
-    <main id="main" className="app-main wide">
-      <div className="stack g20">
-        <Link href="/app/admin" className="small muted">Back to admin overview</Link>
-        <div className="stack g8">
-          <h1 className="serif" style={{ margin: 0 }}>Compliance and data requests</h1>
-          <p className="muted" style={{ margin: 0 }}>
-            Consent coverage, privacy/deletion/export tickets, and recent admin compliance actions.
-          </p>
-        </div>
-
-        <div className="grid3">
-          <div className="card">
-            <div className="small muted">Health data consent</div>
-            <div style={{ fontSize: 28, fontWeight: 700 }}>{ov.health_consented} / {ov.total_users}</div>
+    <div className="admin-stack">
+      <PageHead title="Compliance" purpose="Health and SMS consent, plus privacy, export, and deletion requests." />
+      <WaitingOn what="automatic retention purge approval" who="lawyer and owner" />
+      {ov.error ? <LoadError what="compliance" retryHref="/app/admin/compliance" /> : null}
+      {ov.data ? (
+        <>
+          <div className="admin-kpis">
+            <Kpi label="Health consent" value={`${ov.data.health_consented} / ${ov.data.total_users}`} />
+            <Kpi label="SMS consent" value={`${ov.data.sms_consented} / ${ov.data.total_users}`} />
+            <Kpi label="Open data requests" value={String(ov.data.data_tickets_open)} />
+            <Kpi label="Closed data requests" value={String(ov.data.data_tickets_closed)} />
           </div>
-          <div className="card">
-            <div className="small muted">SMS reminder consent</div>
-            <div style={{ fontSize: 28, fontWeight: 700 }}>{ov.sms_consented} / {ov.total_users}</div>
-          </div>
-          <div className="card">
-            <div className="small muted">Data & deletion requests</div>
-            <div style={{ fontSize: 28, fontWeight: 700 }}>{ov.data_tickets_open} open · {ov.data_tickets_closed} closed</div>
-          </div>
-        </div>
-
-        <section className="card">
-          <h2 style={{ marginTop: 0 }}>Recent privacy, export, and deletion tickets</h2>
-          <div style={{ overflowX: "auto" }}>
-            <table className="tbl">
-              <thead>
-                <tr>
-                  <th>Ticket</th>
-                  <th>Topic</th>
-                  <th>Subject</th>
-                  <th>Status</th>
-                  <th>Opened</th>
-                </tr>
-              </thead>
-              <tbody>
-                {ov.recent_data_tickets.map((t) => (
-                  <tr key={t.id}>
-                    <td><Link href={`/app/admin/support/${t.id}`}>#{t.number}</Link></td>
-                    <td>{t.topic}</td>
-                    <td>{t.subject}</td>
-                    <td>{t.status}</td>
-                    <td>{day(t.created_at)}</td>
-                  </tr>
-                ))}
-                {!ov.recent_data_tickets.length && (
-                  <tr>
-                    <td colSpan={5} className="muted">No privacy, export, or deletion tickets on file.</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <section className="card">
-          <h2 style={{ marginTop: 0 }}>Recent compliance & billing audit trail</h2>
-          <div style={{ overflowX: "auto" }}>
-            <table className="tbl">
-              <thead>
-                <tr>
-                  <th>Date</th>
-                  <th>Admin</th>
-                  <th>Action</th>
-                  <th>Target</th>
-                  <th>Reason</th>
-                </tr>
-              </thead>
-              <tbody>
-                {ov.recent_compliance_audit.map((a, i) => (
-                  <tr key={`${a.at}-${i}`}>
-                    <td>{day(a.at)}</td>
-                    <td>{a.admin_email || "system"}</td>
-                    <td>{a.action}</td>
-                    <td>{a.target_type ? `${a.target_type}:${(a.target_id || "").slice(0, 8)}` : "none"}</td>
-                    <td>{a.reason || "none"}</td>
-                  </tr>
-                ))}
-                {!ov.recent_compliance_audit.length && (
-                  <tr>
-                    <td colSpan={5} className="muted">No compliance or billing audit actions recorded yet.</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      </div>
-    </main>
+          <section className="admin-card">
+            <h2>Privacy, export, and deletion tickets</h2>
+            {ov.data.recent_data_tickets.length ? ov.data.recent_data_tickets.map((t) => (
+              <div key={t.id} className="admin-row" style={{ justifyContent: "space-between", padding: "8px 0" }}>
+                <a href={`/app/admin/support?id=${t.id}`}>#{t.number} {t.subject} · {t.email}</a>
+                <span className="admin-muted">{topicLabel(t.topic)} · <Pill status={t.status}>{supportStatusLabel(t.status)}</Pill> · {formatDay(t.created_at)}</span>
+              </div>
+            )) : <Empty>No privacy, export, or deletion tickets on file.</Empty>}
+          </section>
+          {role !== "readonly" ? (
+            <section className="admin-card">
+              <h2>Compliance note</h2>
+              <ActionForm action={saveReviewNote} submitLabel="Save compliance note">
+                <input type="hidden" name="action" value="compliance_note" />
+                <input type="hidden" name="target" value="compliance" />
+                <label className="admin-field"><span>Note</span><textarea name="body" required minLength={3} /></label>
+              </ActionForm>
+            </section>
+          ) : null}
+        </>
+      ) : null}
+    </div>
   );
 }
