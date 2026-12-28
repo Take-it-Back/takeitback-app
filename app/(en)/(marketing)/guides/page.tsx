@@ -23,6 +23,7 @@ export default function GuidesPage() {
     <main id="main">
       <JsonLd data={breadcrumbs([["Home", "/"], ["Guides", "/guides"]])} />
       <PageHead eyebrow="Guides" title="Know your rights, in" italic="plain English" after="." lede="Step-by-step guides for the fights most people lose by default. General information, not legal advice." />
+      <p className="wrap-1200 muted" style={{ margin: "8px 0 0", fontSize: 16 }}>Before you file a claim, read <Link href="/guides/how-to-write-a-demand-letter">how to write a demand letter</Link>.</p>
       <section className="wrap-1200" style={{ paddingTop: 24 }}>
         <GuideBrowser guides={CARDS} />
       </section>

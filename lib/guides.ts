@@ -358,6 +358,7 @@ export const GUIDE_LAW_TOPIC: Record<string, string> = {
   "debt-validation-letter": "debt-time-limit",
   "what-debt-collectors-cant-do": "debt-time-limit",
   "small-claims-court-limits-by-state": "small-claims",
+  "how-to-write-a-demand-letter": "small-claims",
 };
 
 export const guideBySlug = (slug: string) => GUIDES.find((g) => g.slug === slug);
