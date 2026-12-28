@@ -63,27 +63,43 @@ stable
 security definer
 set search_path to ''
 as $$
-  select exists (
-    select 1
-    from public.cases c
-    join public.profiles p on p.id = c.user_id
-    where c.id = p_case
-      and (
-        (
-          p.plan = 'premium'
-          and p.plan_status in ('active', 'trialing', 'past_due')
-          and (
-            coalesce(p.billing_source, '') in ('stripe', 'apple', 'google')
-            or p.current_period_end is null
-            or p.current_period_end > now()
-          )
-        )
-        or exists (
-          select 1 from public.case_passes cp
-          where cp.case_id = c.id and cp.revoked_at is null and cp.expires_at > now()
-        )
-      )
-  );
+select exists (
+  select 1 from public.cases c join public.profiles p on p.id = c.user_id
+  where c.id = p_case
+    and (c.user_id = (select auth.uid()) or exists (select 1 from public.case_shares s where s.case_id = c.id and s.helper_id = (select auth.uid())))
+    and ((p.plan = 'premium' and p.plan_status in ('active','trialing','past_due') and (coalesce(p.billing_source, '') in ('stripe','apple','google') or p.current_period_end is null or p.current_period_end > now())) or public.case_pass_active(c.id)));
+$$;
+
+create or replace function public.enforce_free_case_limit()
+returns trigger
+language plpgsql
+security definer
+set search_path to ''
+as $$
+declare
+  n integer;
+  premium boolean;
+begin
+  if new.is_demo then
+    return new;
+  end if;
+  select (p.plan = 'premium' and p.plan_status in ('active','trialing','past_due') and (coalesce(p.billing_source, '') in ('stripe','apple','google') or p.current_period_end is null or p.current_period_end > now()))
+    into premium
+  from public.profiles p
+  where p.id = new.user_id;
+  if coalesce(premium, false) then
+    return new;
+  end if;
+  select count(*)::int into n
+  from public.cases
+  where user_id = new.user_id
+    and is_demo = false
+    and created_at >= date_trunc('month', now());
+  if n >= 1 then
+    raise exception 'free_limit: Free includes 1 scan a month' using errcode = 'P0001';
+  end if;
+  return new;
+end;
 $$;
 
 create or replace function public.admin_comp_premium(p_user uuid, p_days integer, p_reason text, p_end boolean default false)
@@ -96,13 +112,24 @@ declare
   v_reason text := trim(coalesce(p_reason, ''));
   v_before jsonb;
   v_end timestamptz;
+  v_source text;
+  v_status text;
+  v_plan text;
 begin
   perform private.admin_require_role(array['owner', 'admin']);
   if length(v_reason) < 3 then raise exception 'reason required'; end if;
-  select jsonb_build_object('plan', plan, 'plan_status', plan_status, 'billing_source', billing_source, 'current_period_end', current_period_end)
-    into v_before from public.profiles where id = p_user;
+  select jsonb_build_object('plan', plan, 'plan_status', plan_status, 'billing_source', billing_source, 'current_period_end', current_period_end),
+         billing_source, plan_status, plan
+    into v_before, v_source, v_status, v_plan
+  from public.profiles where id = p_user;
   if v_before is null then raise exception 'user not found'; end if;
+  if coalesce(v_source, '') in ('stripe', 'apple', 'google') and coalesce(v_status, '') in ('active', 'trialing', 'past_due') then
+    raise exception 'This account has a paid subscription. Complimentary access cannot change it.';
+  end if;
   if p_end then
+    if v_plan is distinct from 'premium' or coalesce(v_source, '') in ('stripe', 'apple', 'google') then
+      raise exception 'Only complimentary Premium can be ended here.';
+    end if;
     update public.profiles
       set plan = 'free', plan_status = 'canceled', plan_interval = null, billing_source = null, current_period_end = now()
       where id = p_user;

@@ -6,6 +6,7 @@ import { canRunBillingAction } from "@/lib/adminBilling";
 import { formatDay, formatWhen, planLabel, moneyCents } from "@/lib/adminFormat";
 import { caseStatusLabel } from "@/lib/adminLabels";
 import { readIntegrations, runAdminOp } from "@/lib/adminOps";
+import { isAdminLocalPreview } from "@/lib/adminPreview";
 import { Empty, LoadError, MissingMigration, PageHead, Pill } from "@/components/admin/AdminBits";
 import { IntegrationWait } from "@/components/admin/IntegrationWait";
 import ActionForm from "@/components/admin/ActionForm";
@@ -39,6 +40,12 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const charges = canBill && sp.id ? await runAdminOp({ op: "billing_charges", userId: sp.id }) : null;
   const chargeRows = (charges?.ok ? charges.data : []) as Charge[];
   const source = detail?.data?.user.billing_source;
+  const preview = isAdminLocalPreview();
+  const liveCheck = canBill && sp.id && !preview ? await runAdminOp({ op: "billing_live", userId: sp.id }) : null;
+  const stripeLive = preview
+    ? source === "stripe" && ["active", "trialing", "past_due"].includes(detail?.data?.user.plan_status || "")
+    : Boolean(liveCheck?.ok && (liveCheck.data as { live?: boolean } | undefined)?.live);
+  const extendLabel = stripeLive ? "Extend Stripe subscription" : "Grant complimentary Premium";
 
   return (
     <div className="admin-stack">
@@ -126,14 +133,15 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                 <p>{source === "apple" ? "Apple handles this subscription. Cancel or refund it in the App Store." : "Google handles this subscription. Cancel or refund it in Google Play."}</p>
               ) : (
                 <>
-                  {integrations ? <IntegrationWait status={integrations} keys={["stripe"]} /> : null}
-                  <ActionForm action={runAdminBillingAction} submitLabel="Extend access" confirm="Extend or grant access for this account?">
+                  {integrations && !preview ? <IntegrationWait status={integrations} keys={["stripe"]} /> : null}
+                  {liveCheck && !liveCheck.ok ? <p className="admin-error">{liveCheck.message}</p> : null}
+                  <ActionForm action={runAdminBillingAction} submitLabel={extendLabel} confirm={`${extendLabel}?`}>
                     <input type="hidden" name="userId" value={detail.data.user.id} />
                     <input type="hidden" name="action" value="extend" />
                     <label className="admin-field"><span>Days to extend</span><input name="days" type="number" min={1} max={365} defaultValue={30} /></label>
                     <label className="admin-field"><span>Reason</span><input name="reason" required minLength={3} /></label>
                   </ActionForm>
-                  {source === "stripe" ? (
+                  {stripeLive ? (
                     <>
                       <ActionForm action={runAdminBillingAction} submitLabel="Cancel at period end" confirm="Cancel at the end of the paid period? Premium stays until then." danger>
                         <input type="hidden" name="userId" value={detail.data.user.id} />

@@ -256,10 +256,15 @@ export async function recordHealthConsent() {
 }
 
 /** Withdraw consent to collect health information. Existing cases stay; new scans and forwarded bills ask again. */
-export async function withdrawHealthConsent() {
+export async function withdrawHealthConsent(formData?: FormData) {
   const { supabase } = await requireUser();
   await supabase.rpc("set_health_consent", { p_on: false });
   revalidatePath("/app", "layout");
+  if (formData && String(formData.get("paused") || "") === "1") {
+    const { cookies } = await import("next/headers");
+    (await cookies()).set("tib_paused_notice", "consent", { path: "/app", maxAge: 120 });
+    redirect("/app");
+  }
   redirect("/app/you?consent=withdrawn");
 }
 
@@ -320,7 +325,12 @@ export async function updateProfile(formData: FormData) {
   redirect("/app/you?saved=1");
 }
 
-export async function deleteAccount() {
+export async function deleteAccount(formData?: FormData) {
+  if (formData && String(formData.get("paused") || "") === "1" && String(formData.get("confirm") || "").trim() !== "DELETE") {
+    const { cookies } = await import("next/headers");
+    (await cookies()).set("tib_paused_notice", "delete", { path: "/app", maxAge: 120 });
+    redirect("/app");
+  }
   const { supabase, user } = await requireUser();
   // Remove every file under the user's folder, then the account (rows cascade).
   const { data: caseDirs } = await supabase.storage.from("case-files").list(user.id, { limit: 1000 });

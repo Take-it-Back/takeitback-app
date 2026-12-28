@@ -50,14 +50,11 @@ async function profileBilling(userId: string) {
 }
 
 async function liveSubscription(prof: { stripe_subscription_id: string | null; stripe_customer_id: string | null }): Promise<Stripe.Subscription | null> {
-  if (!prof.stripe_subscription_id || !stripeConfigured()) return null;
-  try {
-    const sub = await stripe().subscriptions.retrieve(prof.stripe_subscription_id);
-    if (prof.stripe_customer_id && sub.customer !== prof.stripe_customer_id) return null;
-    return LIVE.has(sub.status) ? sub : null;
-  } catch {
-    return null;
-  }
+  if (!prof.stripe_subscription_id) return null;
+  if (!stripeConfigured()) throw new Error("Stripe could not be checked, so billing was not changed.");
+  const sub = await stripe().subscriptions.retrieve(prof.stripe_subscription_id);
+  if (prof.stripe_customer_id && sub.customer !== prof.stripe_customer_id) return null;
+  return LIVE.has(sub.status) ? sub : null;
 }
 
 export async function executeAdminOp(token: string, body: Record<string, unknown>): Promise<AdminOpResult> {
@@ -77,6 +74,14 @@ export async function executeAdminOp(token: string, body: Record<string, unknown
 
 async function run(op: AdminOpName, role: AdminRole, adminEmail: string | null, sb: SupabaseClient, body: Record<string, unknown>): Promise<AdminOpResult> {
   if (op === "status") return { ok: true, message: "Status checked.", data: readLocalIntegrations() };
+
+  if (op === "billing_live") {
+    if (!WRITE_BILLING.includes(role) && role !== "support" && role !== "readonly") return { ok: false, message: "Your role cannot see billing." };
+    const prof = await profileBilling(String(body.userId || ""));
+    if (!prof) return { ok: false, message: "Account not found." };
+    const sub = await liveSubscription(prof);
+    return { ok: true, message: "Subscription checked.", data: { live: Boolean(sub) } };
+  }
 
   if (op === "billing_charges") {
     if (!WRITE_BILLING.includes(role) && role !== "support" && role !== "readonly") return { ok: false, message: "Your role cannot see charges." };
@@ -196,7 +201,8 @@ async function run(op: AdminOpName, role: AdminRole, adminEmail: string | null, 
     if (!message?.from_staff) return { ok: false, message: "Saved staff reply not found." };
     if (Date.now() - new Date(message.created_at).getTime() > 60 * 60 * 1000) return { ok: false, message: "That reply is more than an hour old, so the email was not sent again." };
     const { error: claimErr } = await admin.from("support_reply_mail").insert({ message_id: message.id, ticket_id: message.ticket_id });
-    if (claimErr) return { ok: true, message: "Reply email already sent." };
+    if (claimErr?.code === "23505") return { ok: true, message: "Reply email already sent." };
+    if (claimErr) return { ok: false, message: "The reply email could not be claimed, so it was not sent." };
     const { data: ticket } = await admin.from("support_tickets").select("id, number, email, name, subject, guest_token, user_id").eq("id", message.ticket_id).maybeSingle();
     if (!ticket) {
       await admin.from("support_reply_mail").delete().eq("message_id", message.id);
@@ -258,14 +264,23 @@ async function run(op: AdminOpName, role: AdminRole, adminEmail: string | null, 
     if (!WRITE_BILLING.includes(role)) return { ok: false, message: "Your role cannot refund a send." };
     if (!canRefundSend(send)) return { ok: false, message: "Only a failed send that is not already refunded can be refunded." };
     if (!send.stripe_session || !stripeConfigured()) return { ok: false, message: "No Stripe payment on this send." };
-    const session = await stripe().checkout.sessions.retrieve(send.stripe_session);
-    const pi = typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id;
-    if (!pi) return { ok: false, message: "Payment not found." };
-    await stripe().refunds.create({ payment_intent: pi }, { idempotencyKey: `send-refund-${sendId}` });
-    const { error } = await admin.from("sends").update({ refunded_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", sendId);
-    await sb.rpc("admin_log", { p_action: "send_refund", p_target_type: "send", p_target_id: sendId, p_reason: reason });
-    if (error) return { ok: false, message: "Stripe already refunded this payment, but the send record could not be updated." };
-    return { ok: true, message: "Send payment refunded." };
+    const { data: claimed } = await admin.from("sends").update({ refunded_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", sendId).eq("status", "failed").is("refunded_at", null).select("id").maybeSingle();
+    if (!claimed) return { ok: false, message: "This send is no longer available to refund." };
+    try {
+      const session = await stripe().checkout.sessions.retrieve(send.stripe_session);
+      const pi = typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id;
+      if (!pi) {
+        await admin.from("sends").update({ refunded_at: null, updated_at: new Date().toISOString() }).eq("id", sendId);
+        return { ok: false, message: "Payment not found." };
+      }
+      const refund = await stripe().refunds.create({ payment_intent: pi }, { idempotencyKey: `send-refund-${sendId}` });
+      const { error } = await sb.rpc("admin_log", { p_action: "send_refund", p_target_type: "send", p_target_id: sendId, p_after: { refund_id: refund.id, amount: refund.amount }, p_reason: reason });
+      if (error) return { ok: false, message: "Stripe already refunded this payment, but the audit row could not be saved." };
+      return { ok: true, message: "Send payment refunded." };
+    } catch (err) {
+      await admin.from("sends").update({ refunded_at: null, updated_at: new Date().toISOString() }).eq("id", sendId);
+      return { ok: false, message: err instanceof Error ? err.message : "The refund did not go through." };
+    }
   }
 
   if (op === "rerun_job") {

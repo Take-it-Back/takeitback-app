@@ -31,14 +31,24 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const { data: hold } = await supabase.from("profiles").select("suspended_at").eq("id", user.id).maybeSingle();
   if (hold && "suspended_at" in hold && hold.suspended_at && !profile?.is_admin) {
     const { deleteAccount, withdrawHealthConsent } = await import("@/lib/actions");
+    const notice = (await cookies()).get("tib_paused_notice")?.value;
     return (
       <main id="main" className="app-main">
         <h1 className="page-title">Account paused</h1>
         <p>This account is paused. Write to hello@takeitback.app if you think that is a mistake.</p>
+        {notice === "consent" ? <p>Health data consent withdrawn. We will ask again before the next scan.</p> : null}
+        {notice === "delete" ? <p>Type DELETE to confirm account deletion.</p> : null}
         <div className="stack g12" style={{ marginTop: 16 }}>
           <a className="btn-plain" href="/api/export">Export my data</a>
-          <form action={withdrawHealthConsent}><button className="btn-plain" type="submit">Withdraw health consent</button></form>
-          <form action={deleteAccount}><button className="btn-plain" type="submit">Delete my account</button></form>
+          <form action={withdrawHealthConsent}>
+            <input type="hidden" name="paused" value="1" />
+            <button className="btn-plain" type="submit">Withdraw health consent</button>
+          </form>
+          <form action={deleteAccount} className="stack g8">
+            <input type="hidden" name="paused" value="1" />
+            <label>Type DELETE to confirm<input name="confirm" autoComplete="off" /></label>
+            <button className="btn-plain" type="submit">Delete my account</button>
+          </form>
           <form action="/auth/signout" method="post"><button className="btn-plain" type="submit">Sign out</button></form>
         </div>
       </main>

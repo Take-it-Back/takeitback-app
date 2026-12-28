@@ -53,7 +53,9 @@ export function DayChart({
   title: string;
   points: { date: string; value: number }[];
 }) {
-  const max = Math.max(1, ...points.map((p) => p.value));
+  const peak = Math.max(0, ...points.map((p) => p.value));
+  const max = Math.max(1, peak);
+  const ticks = max === 1 ? [1, 0] : [max, Math.round(max / 2), 0].filter((tick, i, all) => all.indexOf(tick) === i);
   if (!points.length) {
     return (
       <section className="admin-card">
@@ -71,13 +73,11 @@ export function DayChart({
       <h2>{title}</h2>
       <div className="admin-bars" role="img" aria-label={`${title}. Signups from 0 to ${max}.`}>
         <div className="admin-bars-y" aria-hidden="true">
-          <span>{max}</span>
-          <span>{Math.round(max / 2)}</span>
-          <span>0</span>
+          {ticks.map((tick) => <span key={tick}>{tick}</span>)}
         </div>
         <div className="admin-chart labeled">
           {points.map((p) => (
-            <span key={p.date} title={`${readableDate(p.date)}: ${p.value}`} style={{ height: `${Math.max(4, (p.value / max) * 100)}%`, maxWidth: points.length === 1 ? 48 : undefined, flex: points.length === 1 ? "0 0 48px" : 1 }} />
+            <span key={p.date} title={`${readableDate(p.date)}: ${p.value}`} style={{ height: p.value === 0 ? 0 : `${(p.value / max) * 100}%`, maxWidth: points.length === 1 ? 48 : undefined, flex: points.length === 1 ? "0 0 48px" : 1 }} />
           ))}
         </div>
       </div>
