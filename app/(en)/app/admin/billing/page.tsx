@@ -56,7 +56,7 @@ export default async function BillingPage() {
           <section className="admin-card">
             <h2>Recent case passes</h2>
             {data.data.recent_passes.length ? data.data.recent_passes.map((p) => (
-              <div key={p.id} className="admin-stack" style={{ padding: "8px 0", borderBottom: "1px solid var(--line)" }}>
+              <div key={p.id} className="admin-stack admin-list-item">
                 <div className="admin-row" style={{ justifyContent: "space-between" }}>
                   <a href={`/app/admin/users?id=${p.user_id}`}>{p.email}</a>
                   <span>{p.source} · {moneyCents(p.amount_cents)} · ends {formatDay(p.expires_at)}{p.revoked_at ? " · revoked" : ""}</span>

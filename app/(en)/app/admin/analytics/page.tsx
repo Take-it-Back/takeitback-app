@@ -60,7 +60,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
           {cohorts?.error ? <LoadError what="retention" retryHref="/app/admin/analytics" /> : null}
           <div className="admin-table-wrap">
             <table className="admin-table">
-              <thead><tr><th>Signup week</th><th>Signups</th><th>Activated</th><th>Week 1</th><th>Week 2</th><th>Week 4</th><th>Paid</th></tr></thead>
+              <thead><tr><th>Signup week</th><th className="num">Signups</th><th className="num">Activated</th><th className="num">Week 1</th><th className="num">Week 2</th><th className="num">Week 4</th><th className="num">Paid</th></tr></thead>
               <tbody>
                 {(cohorts?.data || []).map((r) => (
                   <tr key={r.cohort_week}>
@@ -106,7 +106,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
             {(marketing?.data?.channels || []).length ? (
               <div className="admin-table-wrap">
                 <table className="admin-table">
-                  <thead><tr><th>Channel</th><th>Signups</th><th>Activated</th><th>Trials</th><th>Paid</th></tr></thead>
+                  <thead><tr><th>Channel</th><th className="num">Signups</th><th className="num">Activated</th><th className="num">Trials</th><th className="num">Paid</th></tr></thead>
                   <tbody>
                     {(marketing?.data?.channels || []).map((c) => (
                       <tr key={c.channel}><td>{channelName(c.channel)}</td><td className="num">{c.signups}</td><td className="num">{c.activated}</td><td className="num">{c.trials}</td><td className="num">{c.paid}</td></tr>

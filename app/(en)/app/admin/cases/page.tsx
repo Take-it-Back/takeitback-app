@@ -65,7 +65,7 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
       {list.data?.rows.length ? (
         <div className="admin-table-wrap">
           <table className="admin-table">
-            <thead><tr><th>Case</th><th>Fight</th><th>Status</th><th>Amount</th><th>Updated</th></tr></thead>
+            <thead><tr><th>Case</th><th>Fight</th><th>Status</th><th className="num">Amount</th><th>Updated</th></tr></thead>
             <tbody>
               {list.data.rows.map((c) => (
                 <tr key={c.id}>
@@ -100,8 +100,11 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
           <section className="admin-stack"><h3>Documents</h3>
           {detail.data.documents.length ? detail.data.documents.map((d) => <div key={d.id}>{d.file_name || d.kind} · {fileType(d.mime_type)} · {formatWhen(d.created_at)}</div>) : <Empty>No documents uploaded.</Empty>}
           </section>
-          <details className="admin-fold">
-            <summary>Actions</summary>
+          <section className="admin-stack"><h3>Notes</h3>
+          {detail.data.notes.length ? detail.data.notes.map((n) => <p key={n.id}>{n.body}<span className="admin-muted"> · {formatWhen(n.created_at)}</span></p>) : <Empty>No notes on this case.</Empty>}
+          </section>
+          <section className="admin-stack">
+            <h3>Actions</h3>
           <div className="admin-actions">
           {detail.data.case.stuck ? (
             <ActionRow title="Release stuck scan" group="case-action">
@@ -125,8 +128,7 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
           </ActionForm>
           </ActionRow>
           </div>
-          {detail.data.notes.map((n) => <p key={n.id}>{n.body}<span className="admin-muted"> · {formatWhen(n.created_at)}</span></p>)}
-          </details>
+          </section>
         </AdminDrawer>
       ) : null}
     </div>

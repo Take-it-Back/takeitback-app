@@ -46,7 +46,7 @@ export default async function SendsPage({ searchParams }: { searchParams: Promis
       {list.data?.rows.length ? (
         <div className="admin-table-wrap">
           <table className="admin-table">
-            <thead><tr><th>Send</th><th>Method</th><th>Status</th><th>Price</th><th>When</th></tr></thead>
+            <thead><tr><th>Send</th><th>Method</th><th>Status</th><th className="num">Price</th><th>When</th></tr></thead>
             <tbody>
               {list.data.rows.map((s) => (
                 <tr key={s.id}>
@@ -68,7 +68,7 @@ export default async function SendsPage({ searchParams }: { searchParams: Promis
         <section className="admin-card">
           <h2>Failed sends</h2>
           {list.data.rows.filter((s) => s.status === "failed" && !s.refunded_at).map((s) => (
-            <div key={s.id} className="admin-stack" style={{ padding: "10px 0", borderBottom: "1px solid var(--line)" }}>
+            <div key={s.id} className="admin-stack admin-list-item">
               <p>{s.to_name || s.email} · {sendMethodLabel(s.method)}</p>
               <div className="admin-actions">
               {canRetry && providerOn(s.method) ? (

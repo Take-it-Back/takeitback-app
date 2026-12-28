@@ -50,7 +50,7 @@ export default async function HealthPage() {
         {parts.length ? parts.map((p) => (
           <div key={p.name} className="admin-row" style={{ justifyContent: "space-between", padding: "6px 0" }}>
             <span>{p.name}</span>
-            <Pill status={p.up ? "active" : "failed"}>{p.up ? "Up" : "Down"} · {p.uptime_24h ?? "n/a"}% today · {p.uptime_30d ?? "n/a"}% over 30 days</Pill>
+            <Pill status={p.up ? "active" : "failed"}>{p.up ? "Up" : "Down"} · {p.uptime_24h == null ? "n/a" : `${p.uptime_24h}%`} today · {p.uptime_30d == null ? "n/a" : `${p.uptime_30d}%`} over 30 days</Pill>
           </div>
         )) : <Empty>No uptime parts reported.</Empty>}
         {(uptime.data?.incidents || []).slice(0, 5).map((i) => (
@@ -60,7 +60,7 @@ export default async function HealthPage() {
       <section className="admin-card">
         <h2>Stuck scans</h2>
         {health.data?.stuck.length ? health.data.stuck.map((c) => (
-          <div key={c.id} className="admin-stack" style={{ padding: "10px 0", borderBottom: "1px solid var(--line)" }}>
+          <div key={c.id} className="admin-stack admin-list-item">
             <div className="admin-row" style={{ justifyContent: "space-between" }}>
               <a href={`/app/admin/cases?id=${c.id}`}>{fightLabel(c.category)} stuck reading</a>
               <span className="admin-muted">{formatWhen(c.updated_at)}</span>

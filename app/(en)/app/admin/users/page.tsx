@@ -69,7 +69,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
       {list.data?.rows.length ? (
         <div className="admin-table-wrap">
           <table className="admin-table">
-            <thead><tr><th>Person</th><th>Plan</th><th>Cases</th><th>Joined</th><th>Last sign-in</th></tr></thead>
+            <thead><tr><th>Person</th><th>Plan</th><th className="num">Cases</th><th>Joined</th><th>Last sign-in</th></tr></thead>
             <tbody>
               {list.data.rows.map((u) => (
                 <tr key={u.id}>
@@ -121,7 +121,8 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
           ) : null}
           </section>
           {role === "support" ? (
-            <details className="admin-fold"><summary>Account</summary>
+            <section className="admin-stack">
+              <h3>Account</h3>
               <div className="admin-actions">
               <ActionRow title="Send password reset" group="user-account-action">
               <ActionForm action={sendPasswordReset} submitLabel="Send password reset">
@@ -130,10 +131,11 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
               </ActionForm>
               </ActionRow>
               </div>
-            </details>
+            </section>
           ) : null}
           {canBill ? (
-            <details className="admin-fold"><summary>Billing and account</summary>
+            <>
+            <section className="admin-stack">
               <h3>Billing</h3>
               {source === "apple" || source === "google" ? (
                 <p>{source === "apple" ? "Apple handles this subscription. Cancel or refund it in the App Store." : "Google handles this subscription. Cancel or refund it in Google Play."}</p>
@@ -194,6 +196,8 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                   ) : null}
                 </div>
               )}
+            </section>
+            <section className="admin-stack">
               <h3>Account</h3>
               <div className="admin-actions">
               <ActionRow title="Send password reset" group="user-account-action">
@@ -210,7 +214,8 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
               </ActionForm>
               </ActionRow>
               </div>
-            </details>
+            </section>
+            </>
           ) : null}
         </AdminDrawer>
       ) : null}
