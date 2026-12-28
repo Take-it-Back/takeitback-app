@@ -279,4 +279,22 @@ export const LETTERS_5: Record<string, GuideLetter> = {
       "[PHONE AND EMAIL]",
     ],
   },
+  "how-to-write-a-demand-letter": {
+    title: "Sample demand letter",
+    to: "[OTHER PARTY NAME], [OTHER PARTY ADDRESS]",
+    lines: [
+      "[Keep a copy. Send by certified mail with a return receipt so you have proof of delivery.]",
+      "[YOUR NAME]",
+      "[YOUR ADDRESS]",
+      "[PHONE AND EMAIL]",
+      "[DATE]",
+      "Re: [SHORT DESCRIPTION, for example unpaid invoice or unfinished repair]",
+      "On [DATE], [WHAT HAPPENED IN ONE OR TWO SENTENCES]. Since then, [WHAT YOU DID TO FIX IT, for example I called on DATE and emailed on DATE].",
+      "I am asking you to [PAY $AMOUNT / COMPLETE THIS FIX] by [CALENDAR DATE, often 10 to 14 days from this letter]. The amount is made up of [LIST EACH CHARGE OR COST AND THE TOTAL].",
+      "I have attached copies of [LIST OF DOCUMENTS: contract, receipts, photos, messages]. I am keeping the originals.",
+      "If I do not hear from you by that date, I may file a claim in small claims court and ask for the amount owed plus court costs, if the court allows that.",
+      "Sincerely,",
+      "[YOUR NAME]",
+    ],
+  },
 };
