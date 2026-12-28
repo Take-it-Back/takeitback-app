@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta, JsonLd, breadcrumbs, SITE_NAME, SITE_URL } from "@/lib/seo";
+import { pageMeta, JsonLd, breadcrumbs, ORG, SITE_NAME, SITE_URL } from "@/lib/seo";
 
 
 export const metadata: Metadata = pageMeta({ title: "Terms", description: "The short version of Take it back's terms: information and self-help tools, not legal advice; plans, billing and fair use.", path: "/terms" });
@@ -8,6 +8,7 @@ export default function Terms() {
   return (
     <>
       <JsonLd data={[
+        ORG,
         { "@type": "WebPage", "@id": `${SITE_URL}/terms#page`, url: `${SITE_URL}/terms`, name: "Terms", description: "The short version of Take it back's terms: information and self-help tools, not legal advice; plans, billing and fair use.", inLanguage: "en-US", isPartOf: { "@type": "WebSite", name: SITE_NAME, url: SITE_URL }, publisher: { "@id": `${SITE_URL}/#org` } },
         breadcrumbs([["Home", "/"], ["Terms", "/terms"]]),
       ]} />

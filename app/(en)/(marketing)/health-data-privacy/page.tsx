@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { pageMeta, JsonLd, breadcrumbs } from "@/lib/seo";
+import { pageMeta, JsonLd, breadcrumbs, ORG, SITE_NAME, SITE_URL } from "@/lib/seo";
 
 export const metadata: Metadata = pageMeta({
   title: "Consumer Health Data Privacy Policy",
@@ -12,7 +12,11 @@ const H2 = { fontSize: 26, margin: "16px 0 0" } as const;
 export default function HealthDataPrivacy() {
   return (
     <main id="main" className="stack g16" style={{ maxWidth: 720, margin: "0 auto", padding: "72px 24px 96px", fontSize: 16, lineHeight: 1.65 }}>
-      <JsonLd data={breadcrumbs([["Home", "/"], ["Privacy", "/privacy"], ["Health data", "/health-data-privacy"]])} />
+      <JsonLd data={[
+        ORG,
+        { "@type": "WebPage", "@id": `${SITE_URL}/health-data-privacy#page`, url: `${SITE_URL}/health-data-privacy`, name: "Consumer Health Data Privacy Policy", description: "What health information Take it back collects from your bills and letters, why, who it's shared with, and how to see or delete it. Covers Washington, Nevada, Connecticut and other state health data laws.", inLanguage: "en-US", isPartOf: { "@type": "WebSite", name: SITE_NAME, url: SITE_URL }, publisher: { "@id": `${SITE_URL}/#org` } },
+        breadcrumbs([["Home", "/"], ["Privacy", "/privacy"], ["Health data", "/health-data-privacy"]]),
+      ]} />
       <span className="eyebrow">Privacy</span>
       <h1 className="h-l">Consumer health data <em className="o">privacy policy</em></h1>
       <p className="muted">Effective December 27, 2026. This policy covers &ldquo;consumer health data&rdquo; under Washington&apos;s My Health My Data Act, Nevada law (SB 370), Connecticut law and similar state laws. It adds to our main <a href="/privacy">privacy policy</a>. Take it back is operated by Squared Away Labs LLC, based in Wilkes-Barre, Pennsylvania.</p>
