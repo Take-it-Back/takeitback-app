@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { APP_ORIGIN, isAdminHost } from "@/lib/adminHost";
@@ -36,7 +37,7 @@ export async function runAdminOp(body: Record<string, unknown>): Promise<AdminOp
   return executeAdminOp(token, body);
 }
 
-export async function readIntegrations(): Promise<IntegrationRead> {
+export const readIntegrations = cache(async (): Promise<IntegrationRead> => {
   if (isAdminLocalPreview()) {
     return { ...readLocalIntegrations(), stripe: true, resend: true, cron: true, billing: true, anthropic: true, vapid: true, lob: true, telnyx: true, apple: false, liveStripe: false };
   }
@@ -45,4 +46,4 @@ export async function readIntegrations(): Promise<IntegrationRead> {
   const result = await runAdminOp({ op: "status" });
   if (!result.ok || !result.data) return { checked: false, error: result.message || "The status could not be checked." };
   return result.data as IntegrationRead;
-}
+});

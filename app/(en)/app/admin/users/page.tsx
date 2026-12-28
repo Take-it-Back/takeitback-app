@@ -10,7 +10,7 @@ import { Empty, LoadError, MissingMigration, PageHead, Pill } from "@/components
 import { IntegrationWait } from "@/components/admin/IntegrationWait";
 import ActionForm from "@/components/admin/ActionForm";
 import AdminDrawer from "@/components/admin/AdminDrawer";
-import { addAdminNote, grantCasePassAction, runAdminBillingAction, sendPasswordReset, suspendUser } from "../actions";
+import { addAdminNote, endComplimentary, grantCasePassAction, runAdminBillingAction, sendPasswordReset, suspendUser } from "../actions";
 
 export const metadata: Metadata = { title: "Users", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -83,9 +83,11 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         <AdminDrawer title={detail.data.user.full_name || detail.data.user.email || "Account"} titleId="user-drawer-title" closeHref="/app/admin/users">
           <p className="admin-muted">{detail.data.user.email}</p>
           <p><Pill status={detail.data.user.plan_status || detail.data.user.plan}>{planLabel(detail.data.user.plan, detail.data.user.plan_status)}</Pill></p>
-          <h3>Cases</h3>
+          <section className="admin-stack"><h3>Cases</h3>
           {detail.data.cases.length ? detail.data.cases.map((c) => <div key={c.id}><a href={`/app/admin/cases?id=${c.id}`}>{c.title}</a> · {caseStatusLabel(c.status)}</div>) : <Empty>This person has no cases yet.</Empty>}
+          </section>
           {canBill && detail.data.cases.length ? (
+            <details className="admin-card"><summary>Grant a case pass</summary>
             <ActionForm action={grantCasePassAction} submitLabel="Grant case pass" confirm="Grant a 60-day case pass for the selected case?">
               <input type="hidden" name="userId" value={detail.data.user.id} />
               <label className="admin-field"><span>Case</span>
@@ -95,10 +97,12 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
               </label>
               <label className="admin-field"><span>Reason</span><input name="reason" required minLength={3} /></label>
             </ActionForm>
+            </details>
           ) : null}
-          <h3>Support</h3>
+          <section className="admin-stack"><h3>Support</h3>
           {detail.data.tickets.length ? detail.data.tickets.map((t) => <div key={t.id}><a href={`/app/admin/support/${t.id}`}>#{t.number} {t.subject}</a></div>) : <Empty>No support requests.</Empty>}
-          <h3>Notes</h3>
+          </section>
+          <section className="admin-stack"><h3>Notes</h3>
           {detail.data.notes.map((n) => <p key={n.id}>{n.body}<span className="admin-muted"> · {formatWhen(n.created_at)}</span></p>)}
           {role !== "readonly" && role !== "marketing" ? (
             <ActionForm action={addAdminNote} submitLabel="Save note">
@@ -106,43 +110,64 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
               <label className="admin-field"><span>Note</span><textarea name="body" required minLength={2} /></label>
             </ActionForm>
           ) : null}
+          </section>
+          {role === "support" ? (
+            <details className="admin-card"><summary>Account</summary>
+              <ActionForm action={sendPasswordReset} submitLabel="Send password reset">
+                <input type="hidden" name="userId" value={detail.data.user.id} />
+                <label className="admin-field"><span>Reason</span><input name="reason" required minLength={3} /></label>
+              </ActionForm>
+            </details>
+          ) : null}
           {canBill ? (
-            <>
+            <details className="admin-card"><summary>Billing and account</summary>
               <h3>Billing</h3>
               {source === "apple" || source === "google" ? (
                 <p>{source === "apple" ? "Apple handles this subscription. Cancel or refund it in the App Store." : "Google handles this subscription. Cancel or refund it in Google Play."}</p>
               ) : (
                 <>
                   {integrations ? <IntegrationWait status={integrations} keys={["stripe"]} /> : null}
-                  <ActionForm action={runAdminBillingAction} submitLabel="Extend access">
+                  <ActionForm action={runAdminBillingAction} submitLabel="Extend access" confirm="Extend or grant access for this account?">
                     <input type="hidden" name="userId" value={detail.data.user.id} />
                     <input type="hidden" name="action" value="extend" />
                     <label className="admin-field"><span>Days to extend</span><input name="days" type="number" min={1} max={365} defaultValue={30} /></label>
                     <label className="admin-field"><span>Reason</span><input name="reason" required minLength={3} /></label>
                   </ActionForm>
-                  <ActionForm action={runAdminBillingAction} submitLabel="Cancel at period end" confirm="Cancel at the end of the paid period? Premium stays until then." danger>
-                    <input type="hidden" name="userId" value={detail.data.user.id} />
-                    <input type="hidden" name="action" value="cancel_period" />
-                    <label className="admin-field"><span>Reason</span><input name="reason" required minLength={3} /></label>
-                  </ActionForm>
-                  <ActionForm action={runAdminBillingAction} submitLabel="Cancel now" confirm="Cancel immediately and end Premium now?" danger>
-                    <input type="hidden" name="userId" value={detail.data.user.id} />
-                    <input type="hidden" name="action" value="cancel_now" />
-                    <label className="admin-field"><span>Reason</span><input name="reason" required minLength={3} /></label>
-                  </ActionForm>
-                  <ActionForm action={runAdminBillingAction} submitLabel="Refund selected charge" confirm="Refund the selected charge?" danger>
-                    <input type="hidden" name="userId" value={detail.data.user.id} />
-                    <input type="hidden" name="action" value="refund" />
-                    <label className="admin-field"><span>Charge</span>
-                      <select name="chargeId" required defaultValue="">
-                        <option value="">Pick a charge</option>
-                        {chargeRows.filter((c) => c.paid && !c.refunded).map((c) => (
-                          <option key={c.id} value={c.id}>{moneyCents(c.amount)} · {formatDay(new Date(c.created * 1000).toISOString())}</option>
-                        ))}
-                      </select>
-                    </label>
-                    <label className="admin-field"><span>Reason</span><input name="reason" required minLength={3} /></label>
-                  </ActionForm>
+                  {source === "stripe" ? (
+                    <>
+                      <ActionForm action={runAdminBillingAction} submitLabel="Cancel at period end" confirm="Cancel at the end of the paid period? Premium stays until then." danger>
+                        <input type="hidden" name="userId" value={detail.data.user.id} />
+                        <input type="hidden" name="action" value="cancel_period" />
+                        <label className="admin-field"><span>Reason</span><input name="reason" required minLength={3} /></label>
+                      </ActionForm>
+                      <ActionForm action={runAdminBillingAction} submitLabel="Cancel now" confirm="Cancel immediately and end Premium now?" danger>
+                        <input type="hidden" name="userId" value={detail.data.user.id} />
+                        <input type="hidden" name="action" value="cancel_now" />
+                        <label className="admin-field"><span>Reason</span><input name="reason" required minLength={3} /></label>
+                      </ActionForm>
+                    </>
+                  ) : null}
+                  {chargeRows.some((c) => c.paid && !c.refunded) ? (
+                    <ActionForm action={runAdminBillingAction} submitLabel="Refund selected charge" confirm="Refund the selected charge?" danger>
+                      <input type="hidden" name="userId" value={detail.data.user.id} />
+                      <input type="hidden" name="action" value="refund" />
+                      <label className="admin-field"><span>Charge</span>
+                        <select name="chargeId" required defaultValue="">
+                          <option value="">Pick a charge</option>
+                          {chargeRows.filter((c) => c.paid && !c.refunded).map((c) => (
+                            <option key={c.id} value={c.id}>{moneyCents(c.amount)} · {formatDay(new Date(c.created * 1000).toISOString())}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="admin-field"><span>Reason</span><input name="reason" required minLength={3} /></label>
+                    </ActionForm>
+                  ) : null}
+                  {!source && detail.data.user.plan === "premium" ? (
+                    <ActionForm action={endComplimentary} submitLabel="End complimentary access" confirm="End complimentary Premium now?" danger>
+                      <input type="hidden" name="userId" value={detail.data.user.id} />
+                      <label className="admin-field"><span>Reason</span><input name="reason" required minLength={3} /></label>
+                    </ActionForm>
+                  ) : null}
                 </>
               )}
               <h3>Account</h3>
@@ -155,7 +180,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                 <input type="hidden" name="suspend" value={detail.data.user.suspended_at ? "0" : "1"} />
                 <label className="admin-field"><span>Reason</span><input name="reason" required minLength={3} /></label>
               </ActionForm>
-            </>
+            </details>
           ) : null}
         </AdminDrawer>
       ) : null}

@@ -4,14 +4,25 @@ import { requireUser } from "@/lib/supabase/server";
 import { isAdminLocalPreview } from "@/lib/adminPreview";
 import { SideBar, TabBar } from "@/components/AppNav";
 import AttributionPing from "@/components/AttributionPing";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { sendEmail } from "@/lib/email";
 import { welcomeEmail } from "@/lib/emails/templates";
 
 export const metadata: Metadata = { title: "Your cases", robots: { index: false } };
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  if (isAdminLocalPreview()) return <div className="app-shell">{children}</div>;
+  if (isAdminLocalPreview()) {
+    const path = (await headers()).get("x-tib-path") || "";
+    const onAdmin = path === "/app/admin" || path.startsWith("/app/admin/");
+    return (
+      <div className="app-shell">
+        <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
+          {!onAdmin ? <p className="panel-orange" style={{ margin: "12px 16px 0" }}><strong>Holiday support hours</strong> We reply within one business day.</p> : null}
+          {children}
+        </div>
+      </div>
+    );
+  }
   const { supabase, user } = await requireUser();
   const [{ data: profile }, { count }] = await Promise.all([
     supabase.from("profiles").select("full_name, is_admin, referred_by, language, created_at, welcome_sent_at").eq("id", user.id).maybeSingle(),
@@ -19,10 +30,17 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   ]);
   const { data: hold } = await supabase.from("profiles").select("suspended_at").eq("id", user.id).maybeSingle();
   if (hold && "suspended_at" in hold && hold.suspended_at && !profile?.is_admin) {
+    const { deleteAccount, withdrawHealthConsent } = await import("@/lib/actions");
     return (
       <main id="main" className="app-main">
         <h1 className="page-title">Account paused</h1>
         <p>This account is paused. Write to hello@takeitback.app if you think that is a mistake.</p>
+        <div className="stack g12" style={{ marginTop: 16 }}>
+          <a className="btn-plain" href="/api/export">Export my data</a>
+          <form action={withdrawHealthConsent}><button className="btn-plain" type="submit">Withdraw health consent</button></form>
+          <form action={deleteAccount}><button className="btn-plain" type="submit">Delete my account</button></form>
+          <form action="/auth/signout" method="post"><button className="btn-plain" type="submit">Sign out</button></form>
+        </div>
       </main>
     );
   }
@@ -42,21 +60,25 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       await sendEmail(user.email, w.subject, w.text, w.html).catch(() => null);
     }
   }
-  const { data: announcements } = await supabase.rpc("active_announcements");
+  const path = (await headers()).get("x-tib-path") || "";
+  const onAdmin = path === "/app/admin" || path.startsWith("/app/admin/");
+  const { data: announcements } = onAdmin ? { data: [] } : await supabase.rpc("active_announcements");
   const notices = Array.isArray(announcements) ? announcements as { id: string; title: string; body: string }[] : [];
   return (
     <div className="app-shell">
       <Suspense>
         <SideBar name={profile?.full_name || user.email || ""} counts={{ open: count ?? 0 }} admin={!!profile?.is_admin} />
       </Suspense>
-      {notices.length ? (
-        <div className="stack g8" style={{ padding: "12px 16px 0" }}>
-          {notices.map((n) => (
-            <p key={n.id} className="panel-orange" style={{ margin: 0 }}><strong>{n.title}</strong> {n.body}</p>
-          ))}
-        </div>
-      ) : null}
-      {children}
+      <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
+        {notices.length ? (
+          <div className="stack g8" style={{ padding: "12px 16px 0", maxWidth: 760, width: "100%", margin: "0 auto" }}>
+            {notices.map((n) => (
+              <p key={n.id} className="panel-orange" style={{ margin: 0 }}><strong>{n.title}</strong> {n.body}</p>
+            ))}
+          </div>
+        ) : null}
+        {children}
+      </div>
       <TabBar />
       <AttributionPing />
     </div>

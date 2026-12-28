@@ -36,7 +36,7 @@ const ADMIN_LINKS: AdminLink[] = [
   { href: "/app/admin/support", label: "Support", short: "Support", group: "Product", roles: SUPPORT_VIEW_ROLES, badge: "support" },
   { href: "/app/admin/communications", label: "Communications", short: "Email", group: "Product", roles: COMMS_VIEW_ROLES },
   { href: "/app/admin/analytics", label: "Analytics", short: "Analytics", group: "Insights", roles: RETENTION_VIEW_ROLES },
-  { href: "/app/admin/health", label: "System health & jobs", short: "Health", group: "Platform", roles: HEALTH_VIEW_ROLES, badge: "health" },
+  { href: "/app/admin/health", label: "System health & jobs", short: "Health", group: "Platform", roles: HEALTH_VIEW_ROLES },
   { href: "/app/admin/settings", label: "Settings", short: "Settings", group: "Platform", roles: SETTINGS_VIEW_ROLES },
   { href: "/app/admin/audit", label: "Audit log", short: "Audit", group: "Platform", roles: AUDIT_VIEW_ROLES },
   { href: "/app/admin/roadmap", label: "Roadmap", short: "Roadmap", group: "Platform", roles: ROADMAP_VIEW_ROLES },

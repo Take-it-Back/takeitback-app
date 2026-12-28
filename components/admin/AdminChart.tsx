@@ -40,6 +40,12 @@ export function BarChart({
   );
 }
 
+function readableDate(iso: string) {
+  const d = new Date(`${iso}T12:00:00Z`);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+}
+
 export function DayChart({
   title,
   points,
@@ -56,9 +62,10 @@ export function DayChart({
       </section>
     );
   }
-  const first = points[0]?.date;
-  const mid = points[Math.floor(points.length / 2)]?.date;
-  const last = points[points.length - 1]?.date;
+  const first = readableDate(points[0].date);
+  const mid = readableDate(points[Math.floor(points.length / 2)].date);
+  const last = readableDate(points[points.length - 1].date);
+  const labels = [first, mid !== first && mid !== last ? mid : null, last !== first ? last : null].filter(Boolean);
   return (
     <section className="admin-card">
       <h2>{title}</h2>
@@ -70,14 +77,12 @@ export function DayChart({
         </div>
         <div className="admin-chart labeled">
           {points.map((p) => (
-            <span key={p.date} title={`${p.date}: ${p.value}`} style={{ height: `${Math.max(4, (p.value / max) * 100)}%` }} />
+            <span key={p.date} title={`${readableDate(p.date)}: ${p.value}`} style={{ height: `${Math.max(4, (p.value / max) * 100)}%`, maxWidth: points.length === 1 ? 48 : undefined, flex: points.length === 1 ? "0 0 48px" : 1 }} />
           ))}
         </div>
       </div>
       <div className="admin-chart-x">
-        <span>{first}</span>
-        <span>{mid}</span>
-        <span>{last}</span>
+        {labels.map((label) => <span key={label}>{label}</span>)}
       </div>
       <p className="admin-muted">Signups per day. Vertical axis runs from 0 to {max}.</p>
     </section>

@@ -4,7 +4,8 @@ import { adminRpc } from "@/lib/adminData";
 import { HEALTH_VIEW_ROLES } from "@/lib/adminNav";
 import { formatWhen } from "@/lib/adminFormat";
 import { areaLabel, fightLabel } from "@/lib/adminLabels";
-import { SCHEDULED_JOBS, nextRunLabel } from "@/lib/adminJobs";
+import { SCHEDULED_JOBS, nextRunLabel, scheduleLabel, pgCronLabel, pgScheduleLabel } from "@/lib/adminJobs";
+import { plainError } from "@/lib/plainError";
 import { readIntegrations } from "@/lib/adminOps";
 import type { Category } from "@/lib/types";
 import { Empty, Kpi, LoadError, MissingMigration, PageHead, Pill } from "@/components/admin/AdminBits";
@@ -16,14 +17,16 @@ export const metadata: Metadata = { title: "System health and jobs", robots: { i
 export const dynamic = "force-dynamic";
 
 type Uptime = { checked_at: string | null; parts: { name: string; up: boolean; uptime_24h: number | null; uptime_30d: number | null }[]; incidents: { part: string; began: string; ended: string; minutes: number; ongoing: boolean }[] };
-type JobState = { runs: { job: string; source: string; started_at: string; finished_at: string | null; ok: boolean | null; error: string | null }[]; pg_cron: { name: string; schedule: string; active: boolean }[] };
+type JobState = { runs: { job: string; source: string; started_at: string; finished_at: string | null; ok: boolean | null; error: string | null }[]; pg_cron: { name: string; schedule: string; active: boolean; last_status?: string | null; last_end?: string | null; last_message?: string | null }[] };
 
 export default async function HealthPage() {
   const { supabase, role } = await requireAdminPage(HEALTH_VIEW_ROLES);
   const health = await adminRpc<{ ai_failures: { area: string; message: string; n: number; last_at: string }[]; other_errors: { area: string; message: string; n: number; last_at: string }[]; stuck: { id: string; category: Category; updated_at: string }[]; errors_24h: number; errors_7d: number; ai_24h: number }>(supabase, "admin_health");
   const uptime = await adminRpc<Uptime>(supabase, "uptime_status");
   const jobs = await adminRpc<JobState>(supabase, "admin_job_runs");
-  const costs = role === "marketing" ? null : await adminRpc<{ kind: string; calls: number; avg_in: number; avg_out: number; model: string }[]>(supabase, "admin_ai_costs");
+  const costs = role === "owner" || role === "admin" ? await adminRpc<{ kind: string; calls: number; avg_in: number; avg_out: number; model: string }[]>(supabase, "admin_ai_costs") : null;
+  const pin = Number(process.env.AI_PRICE_IN || 2);
+  const pout = Number(process.env.AI_PRICE_OUT || 10);
   const integrations = await readIntegrations();
   const parts = uptime.data?.parts || [];
   const down = parts.filter((p) => !p.up);
@@ -74,18 +77,22 @@ export default async function HealthPage() {
       <section className="admin-card">
         <h2>AI usage and cost, 30 days</h2>
         {costs?.error ? <LoadError what="AI usage" retryHref="/app/admin/health" /> : null}
-        {costs?.data?.length ? costs.data.map((c) => (
-          <div key={c.kind} className="admin-row" style={{ justifyContent: "space-between", padding: "6px 0" }}>
-            <span>{areaLabel(c.kind)} · {c.model}</span>
-            <span>{c.calls} calls · {Math.round(c.avg_in)} in · {Math.round(c.avg_out)} out</span>
-          </div>
-        )) : <Empty>No AI calls in the last 30 days.</Empty>}
+        {costs?.data?.length ? costs.data.map((c) => {
+          const cost = (Number(c.avg_in) * pin + Number(c.avg_out) * pout) / 1e6;
+          return (
+            <div key={c.kind} className="admin-row" style={{ justifyContent: "space-between", padding: "6px 0" }}>
+              <span>{areaLabel(c.kind)} · {c.model}</span>
+              <span>{c.calls} calls · {Math.round(c.avg_in)} in · {Math.round(c.avg_out)} out · about ${cost.toFixed(3)} each</span>
+            </div>
+          );
+        }) : costs ? <Empty>No AI calls in the last 30 days.</Empty> : <p className="admin-muted">AI cost is shown to an owner or admin.</p>}
+        {costs?.data?.length ? <p className="admin-muted">Estimated at ${pin} in and ${pout} out per million tokens.</p> : null}
       </section>
       <section className="admin-card">
         <h2>AI failures, grouped</h2>
         {health.data?.ai_failures.length ? health.data.ai_failures.map((f) => (
           <div key={`${f.area}-${f.message}`} className="admin-row" style={{ justifyContent: "space-between", padding: "6px 0" }}>
-            <span>{areaLabel(f.area)}: {f.message}</span><Pill status="failed">{f.n}</Pill>
+            <span>{areaLabel(f.area)}: {plainError(f.message)}</span><Pill status="failed">{f.n}</Pill>
           </div>
         )) : <Empty>No AI failures this week.</Empty>}
       </section>
@@ -93,7 +100,7 @@ export default async function HealthPage() {
         <h2>Other errors, grouped</h2>
         {health.data?.other_errors.length ? health.data.other_errors.map((f) => (
           <div key={`${f.area}-${f.message}`} className="admin-row" style={{ justifyContent: "space-between", padding: "6px 0" }}>
-            <span>{areaLabel(f.area)}: {f.message}</span><Pill status="failed">{f.n}</Pill>
+            <span>{areaLabel(f.area)}: {plainError(f.message)}</span><Pill status="failed">{f.n}</Pill>
           </div>
         )) : <Empty>No other errors this week.</Empty>}
       </section>
@@ -110,9 +117,9 @@ export default async function HealthPage() {
                 return (
                   <tr key={job.id}>
                     <td data-label="Job">{job.name}</td>
-                    <td data-label="Schedule">{job.schedule}</td>
+                    <td data-label="Schedule">{scheduleLabel(job)}</td>
                     <td data-label="Last run">{run ? formatWhen(run.finished_at || run.started_at) : "No run recorded yet"}</td>
-                    <td data-label="Result">{run ? (run.ok ? "Succeeded" : run.error || "Failed") : "—"}</td>
+                    <td data-label="Result">{run ? (run.ok ? "Succeeded" : plainError(run.error) || "Failed") : "No result yet"}</td>
                     <td data-label="Next run">{nextRunLabel(job.id)}</td>
                   </tr>
                 );
@@ -123,7 +130,7 @@ export default async function HealthPage() {
         {(jobs.data?.pg_cron || []).length ? (
           <>
             <h3>Database jobs</h3>
-            {jobs.data!.pg_cron.map((j) => <div key={j.name}>{j.name} · {j.schedule} · {j.active ? "On" : "Off"}</div>)}
+            {jobs.data!.pg_cron.map((j) => <div key={j.name}>{pgCronLabel(j.name)} · {pgScheduleLabel(j.schedule)} · {j.active ? "On" : "Off"} · {j.last_status ? `${j.last_status}${j.last_end ? ` · ${formatWhen(j.last_end)}` : ""}` : "No database result yet"}</div>)}
           </>
         ) : null}
         {role === "owner" || role === "admin" ? SCHEDULED_JOBS.filter((j) => j.manual).map((job) => (

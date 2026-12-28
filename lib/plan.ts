@@ -13,7 +13,8 @@ export async function getPlan(supabase: SupabaseClient, userId: string): Promise
     .select("plan, plan_status, plan_interval, current_period_end, stripe_customer_id, billing_source")
     .eq("id", userId)
     .maybeSingle();
-  const premium = isPremiumStatus(data?.plan, data?.plan_status);
+  const { complimentaryExpired } = await import("./compAccess");
+  const premium = isPremiumStatus(data?.plan, data?.plan_status) && !complimentaryExpired(data?.plan, data?.billing_source, data?.current_period_end);
   return { premium, status: data?.plan_status ?? null, periodEnd: data?.current_period_end ?? null, customer: data?.stripe_customer_id ?? null, source: (data?.billing_source as PlanInfo["source"]) ?? null, interval: (data?.plan_interval as PlanInterval | null) ?? null };
 }
 
@@ -50,7 +51,7 @@ export async function applyBilling(
 /** Records a paid case pass through the locked-down database function. Safe to call twice for the same payment. */
 export async function grantCasePass(
   supabase: SupabaseClient,
-  args: { userId: string; caseId: string; ref: string; source: "stripe" | "apple" | "google"; amount: number | null }
+  args: { userId: string; caseId: string; ref: string; source: "stripe" | "apple" | "google" | "admin"; amount: number | null }
 ) {
   const { data, error } = await privileged().rpc("grant_case_pass", {
     p_secret: process.env.BILLING_SECRET,
@@ -66,5 +67,7 @@ export async function grantCasePass(
 }
 
 export async function revokeCasePass(supabase: SupabaseClient, ref: string) {
-  await privileged().rpc("revoke_case_pass", { p_secret: process.env.BILLING_SECRET, p_ref: ref });
+  const { data, error } = await privileged().rpc("revoke_case_pass", { p_secret: process.env.BILLING_SECRET, p_ref: ref });
+  if (error) throw new Error(error.message);
+  return data === true;
 }

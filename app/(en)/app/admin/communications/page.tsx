@@ -4,6 +4,7 @@ import { adminRpc } from "@/lib/adminData";
 import { COMMS_VIEW_ROLES } from "@/lib/adminNav";
 import { emailPreviews } from "@/lib/emails/templates";
 import { AUTH_EMAILS } from "@/lib/emails/auth";
+import { fillAuthTemplate } from "@/lib/authPreview";
 import { formatWhen } from "@/lib/adminFormat";
 import { readIntegrations } from "@/lib/adminOps";
 import { Empty, LoadError, PageHead } from "@/components/admin/AdminBits";
@@ -18,13 +19,15 @@ export default async function CommunicationsPage({ searchParams }: { searchParam
   const { supabase, role } = await requireAdminPage(COMMS_VIEW_ROLES);
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page) || 1);
-  const logRaw = await adminRpc<{ total: number; rows: { id: number; created_at: string; to_email: string; subject: string; status: string; error: string | null }[] } | { id: number; created_at: string; to_email: string; subject: string; status: string; error: string | null }[]>(supabase, "admin_email_log", { p_limit: 25, p_offset: (page - 1) * 25, p_search: sp.q || "" });
+  const logRaw = role === "marketing"
+    ? { data: { total: 0, rows: [] as { id: number; created_at: string; to_email: string; subject: string; status: string; error: string | null }[] }, error: null }
+    : await adminRpc<{ total: number; rows: { id: number; created_at: string; to_email: string; subject: string; status: string; error: string | null }[] } | { id: number; created_at: string; to_email: string; subject: string; status: string; error: string | null }[]>(supabase, "admin_email_log", { p_limit: 25, p_offset: (page - 1) * 25, p_search: sp.q || "" });
   const logRows = Array.isArray(logRaw.data) ? logRaw.data : logRaw.data?.rows || [];
   const logTotal = Array.isArray(logRaw.data) ? logRaw.data.length : logRaw.data?.total || 0;
   const log = { error: logRaw.error, data: { rows: logRows, total: logTotal } };
   const announcements = role === "support" ? null : await adminRpc<{ id: string; title: string; body: string; active: boolean }[]>(supabase, "admin_announcements");
   const previews = emailPreviews();
-  const authPreview = (html: string) => html.replaceAll("{{ .ConfirmationURL }}", "https://app.takeitback.app/auth/callback").replaceAll("{{ .Token }}", "482913").replaceAll("{{ .Email }}", "maria@example.com").replaceAll("{{ .NewEmail }}", "maria.lopez@example.com");
+  const authPreview = (html: string) => fillAuthTemplate(html);
   const templates = [
     ...previews.map((e) => ({ key: e.key, label: e.label, subject: e.email.subject, html: e.email.html })),
     ...AUTH_EMAILS.map((e) => ({ key: e.key, label: e.label, subject: e.subject, html: authPreview(e.html) })),

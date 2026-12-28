@@ -100,5 +100,8 @@ export const platformLabel = (platform: string) => PLATFORM_LABEL[platform] || p
 export { topicLabel };
 
 export function needsYouCount(b: { open_support?: number; needs_help?: number; stuck?: number; past_due?: number; privacy_open?: number } | null | undefined) {
-  return (b?.open_support ?? 0) + (b?.needs_help ?? 0) + (b?.stuck ?? 0) + (b?.past_due ?? 0) + (b?.privacy_open ?? 0);
+  const support = b?.open_support ?? 0;
+  const privacy = b?.privacy_open ?? 0;
+  const privacyOnly = Math.max(0, privacy - support);
+  return support + (b?.needs_help ?? 0) + (b?.stuck ?? 0) + (b?.past_due ?? 0) + privacyOnly;
 }

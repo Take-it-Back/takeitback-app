@@ -60,7 +60,7 @@ test("local preview stays off unless the flag is set outside production", () => 
 });
 test("needs-you count uses the same buckets on Overview and the top bar", async () => {
   const { needsYouCount } = await import("../lib/adminLabels.ts");
-  assert.equal(needsYouCount({ open_support: 2, needs_help: 1, stuck: 1, past_due: 1, privacy_open: 1 }), 6);
+  assert.equal(needsYouCount({ open_support: 2, needs_help: 1, stuck: 1, past_due: 1, privacy_open: 1 }), 5);
 });
 test("nested rule notes never render as object Object", async () => {
   const { readableText } = await import("../lib/readable.ts");

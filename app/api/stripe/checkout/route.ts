@@ -12,6 +12,8 @@ export async function POST(request: Request) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.redirect(`${origin}/login?next=/app/upgrade`, { status: 303 });
+  const { accountPaused } = await import("@/lib/suspended");
+  if (await accountPaused(supabase, user.id)) return NextResponse.redirect(`${origin}/app`, { status: 303 });
   if (!stripeConfigured()) return NextResponse.redirect(`${origin}/app/upgrade?error=billing`, { status: 303 });
 
   const form = await request.formData();

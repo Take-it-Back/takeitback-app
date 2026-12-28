@@ -12,6 +12,8 @@ export const ADMIN_OPS = [
   "rerun_job",
   "grant_case_pass",
   "revoke_case_pass",
+  "password_reset",
+  "billing_comp_end",
 ] as const;
 
 export type AdminOpName = (typeof ADMIN_OPS)[number];

@@ -35,6 +35,17 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   const waitlist = view === "marketing" ? await adminRpc<{ id: number; email: string; platform: string; created_at: string }[]>(supabase, "admin_waitlist") : null;
   const spend = (marketing?.data?.spend || []).reduce((s, r) => s + r.spend_cents, 0);
   const signups = (marketing?.data?.channels || []).reduce((s, r) => s + r.signups, 0);
+  const byDay = new Map((marketing?.data?.daily || []).map((d) => [d.date, d.signups]));
+  const filledDays = Array.from({ length: days }, (_, i) => {
+    const d = new Date();
+    d.setUTCDate(d.getUTCDate() - (days - 1 - i));
+    const key = d.toISOString().slice(0, 10);
+    return { date: key, value: byDay.get(key) ?? 0 };
+  });
+  const channelName = (c: string) => ({ paid: "Paid ads", organic: "Organic search", social: "Social", referral: "Referral", email: "Email", partner: "Partner", direct: "Direct", unknown: "Before tracking" }[c] || c);
+  const platformName = (p: string) => p.replace(/_/g, " ");
+  const statusName = (s: string) => ({ active: "Active", paused: "Paused", planned: "Planned", done: "Done" }[s] || s);
+  const cac = (marketing?.data?.new_paying || 0) > 0 && spend > 0 ? spend / (marketing?.data?.new_paying || 1) : null;
   const canWrite = role === "owner" || role === "admin" || role === "marketing";
 
   return (
@@ -85,10 +96,11 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
           <div className="admin-kpis">
             <Kpi label={`Signups, ${days} days`} value={String(signups)} sub={`${marketing?.data?.attributed_share ?? 0}% have a known source`} />
             <Kpi label="Ad spend" value={moneyCents(spend)} />
+            <Kpi label="Cost per paying customer" value={cac == null ? "None yet" : moneyCents(cac)} />
             <Kpi label="New paying" value={String(marketing?.data?.new_paying ?? 0)} />
             <Kpi label="Waitlist" value={String(waitlist?.data?.length ?? 0)} />
           </div>
-          <DayChart title="Signups by day" points={(marketing?.data?.daily || []).map((d) => ({ date: d.date, value: d.signups }))} />
+          <DayChart title="Signups by day" points={filledDays} />
           <section className="admin-card">
             <h2>Channels</h2>
             {(marketing?.data?.channels || []).length ? (
@@ -97,7 +109,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
                   <thead><tr><th>Channel</th><th>Signups</th><th>Activated</th><th>Trials</th><th>Paid</th></tr></thead>
                   <tbody>
                     {(marketing?.data?.channels || []).map((c) => (
-                      <tr key={c.channel}><td>{c.channel}</td><td className="num">{c.signups}</td><td className="num">{c.activated}</td><td className="num">{c.trials}</td><td className="num">{c.paid}</td></tr>
+                      <tr key={c.channel}><td>{channelName(c.channel)}</td><td className="num">{c.signups}</td><td className="num">{c.activated}</td><td className="num">{c.trials}</td><td className="num">{c.paid}</td></tr>
                     ))}
                   </tbody>
                 </table>
@@ -109,7 +121,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
             {(marketing?.data?.campaigns || []).length ? (marketing?.data?.campaigns || []).map((c) => (
               <div key={`${c.utm_campaign}-${c.source}`} className="admin-row" style={{ justifyContent: "space-between", padding: "6px 0" }}>
                 <span>{c.utm_campaign} · {c.source || "unknown"}</span>
-                <span>{c.signups} signups · {c.paid} paid · {moneyCents(c.spend_cents)}</span>
+                <span>{c.signups} signups · {c.paid} paid · {moneyCents(c.spend_cents)} · {c.paid ? moneyCents(c.spend_cents / c.paid) : "No paying customers"} per paying</span>
               </div>
             )) : <Empty>No campaign tags in this range.</Empty>}
           </section>
@@ -117,7 +129,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
             <h2>Spend by platform</h2>
             {(marketing?.data?.spend || []).length ? (marketing?.data?.spend || []).map((s) => (
               <div key={s.platform} className="admin-row" style={{ justifyContent: "space-between", padding: "6px 0" }}>
-                <span>{s.platform}</span><span>{moneyCents(s.spend_cents)}</span>
+                <span>{platformName(s.platform)}</span><span>{moneyCents(s.spend_cents)} · {s.impressions ?? 0} impressions · {s.clicks ?? 0} clicks</span>
               </div>
             )) : <Empty>No ad spend imported for this range.</Empty>}
           </section>
@@ -125,8 +137,8 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
             <h2>Planned campaigns</h2>
             {(marketing?.data?.campaign_list || []).length ? (marketing?.data?.campaign_list || []).map((c) => (
               <div key={c.id} className="admin-row" style={{ justifyContent: "space-between", padding: "6px 0" }}>
-                <span>{c.name} · {c.channel}{c.platform ? ` · ${c.platform}` : ""}</span>
-                <span>{c.status}{c.start_date ? ` · ${formatDay(c.start_date)}` : ""}</span>
+                <span>{c.name} · {channelName(c.channel)}{c.platform ? ` · ${platformName(c.platform)}` : ""}</span>
+                <span>{statusName(c.status)}{c.budget_cents != null ? ` · budget ${moneyCents(c.budget_cents)}` : ""}{(c as { target_cac_cents?: number | null }).target_cac_cents != null ? ` · target ${moneyCents((c as { target_cac_cents?: number | null }).target_cac_cents)}` : ""}{c.start_date ? ` · ${formatDay(c.start_date)}` : ""}</span>
               </div>
             )) : <Empty>No planned campaigns yet.</Empty>}
           </section>

@@ -25,7 +25,7 @@ const NAMES: Record<string, string> = {
 
 export default async function RulesReview({ searchParams }: { searchParams: Promise<{ t?: string }> }) {
   const { supabase, role } = await requireAdminPage();
-  const notes = await adminRpc<{ at: string; admin_email: string | null; reason: string | null }[]>(supabase, "admin_review_notes", { p_action: "rules_review_note" });
+  const notes = role === "marketing" ? { data: [], error: null } : await adminRpc<{ at: string; admin_email: string | null; reason: string | null }[]>(supabase, "admin_review_notes", { p_action: "rules_review_note" });
   const { t = "debt" } = await searchParams;
   const all: Record<string, Record<string, unknown>> = { deposit: DEPOSIT_RULES as Record<string, unknown>, ...(TABLES as Record<string, Record<string, unknown>>) };
   const table = all[t] || all.debt;

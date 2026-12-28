@@ -4,6 +4,7 @@ import { requireAdminPage } from "@/lib/adminAccess";
 import { adminRpc } from "@/lib/adminData";
 import { formatWhen, moneyDollars } from "@/lib/adminFormat";
 import { actionLabel, areaLabel, fightLabel, needsYouCount } from "@/lib/adminLabels";
+import { plainError } from "@/lib/plainError";
 import { CATEGORY_INFO } from "@/lib/rules";
 import type { Category } from "@/lib/types";
 import { Empty, Kpi, LoadError, MissingMigration, PageHead, Pill } from "@/components/admin/AdminBits";
@@ -21,10 +22,10 @@ type Health = { ai_failures: { area: string; message: string; n: number; last_at
 type Badges = { open_support: number; needs_help: number; stuck: number; past_due: number; privacy_open: number };
 
 export default async function AdminPage() {
-  const { supabase } = await requireAdminPage();
+  const { supabase, role } = await requireAdminPage();
   const [overview, health, badges, audit] = await Promise.all([
     adminRpc<Overview>(supabase, "admin_overview"),
-    adminRpc<Health>(supabase, "admin_health"),
+    role === "marketing" ? Promise.resolve({ data: null, error: null, missing: false }) : adminRpc<Health>(supabase, "admin_health"),
     adminRpc<Badges>(supabase, "admin_badges"),
     adminRpc<{ rows?: { at: string; admin_email: string | null; action: string; reason: string | null }[] } | { at: string; admin_email: string | null; action: string; reason: string | null }[]>(supabase, "admin_audit_recent", { p_limit: 8 }),
   ]);
@@ -84,7 +85,7 @@ export default async function AdminPage() {
         <h2>Health summary</h2>
         {h?.ai_failures?.length ? h.ai_failures.slice(0, 4).map((f) => (
           <div key={`${f.area}-${f.message}`} className="admin-row" style={{ justifyContent: "space-between", padding: "6px 0" }}>
-            <span>{areaLabel(f.area)}: {f.message}</span><Pill status="failed">{f.n}</Pill>
+            <span>{areaLabel(f.area)}: {plainError(f.message)}</span><Pill status="failed">{f.n}</Pill>
           </div>
         )) : <Empty>No grouped AI failures this week.</Empty>}
         <p className="admin-muted" style={{ marginBottom: 0 }}><Link href="/app/admin/health">Open system health and jobs</Link></p>

@@ -79,16 +79,15 @@ export async function suspendUser(formData: FormData): Promise<{ ok: boolean; me
 export async function sendPasswordReset(formData: FormData): Promise<{ ok: boolean; message: string }> {
   const gate = await adminClient(["owner", "admin", "support"]);
   if (gate.preview) return previewWriteBlocked();
-  const userId = String(formData.get("userId") || "");
-  const reason = String(formData.get("reason") || "").trim();
-  if (!userId || reason.length < 3) return { ok: false, message: "A short reason is required." };
-  const detail = await gate.supabase!.rpc("admin_user_detail", { p_user: userId });
-  const email = (detail.data as { user?: { email?: string | null } } | null)?.user?.email;
-  if (!email) return { ok: false, message: "Could not look up that account's email." };
-  const { error } = await gate.supabase!.auth.resetPasswordForEmail(email);
-  if (error) return { ok: false, message: "Could not send the reset email." };
-  await gate.supabase!.rpc("admin_log", { p_action: "password_reset", p_target_type: "user", p_target_id: userId, p_reason: reason });
-  return { ok: true, message: "Password reset email sent." };
+  return runAdminOp({ op: "password_reset", userId: String(formData.get("userId") || ""), reason: String(formData.get("reason") || "") });
+}
+
+export async function endComplimentary(formData: FormData): Promise<{ ok: boolean; message: string }> {
+  const gate = await adminClient(["owner", "admin"]);
+  if (gate.preview) return previewWriteBlocked();
+  const result = await runAdminOp({ op: "billing_comp_end", userId: String(formData.get("userId") || ""), reason: String(formData.get("reason") || "") });
+  revalidatePath("/app/admin/users");
+  return result;
 }
 
 export async function releaseStuckCase(formData: FormData): Promise<{ ok: boolean; message: string }> {
@@ -166,7 +165,7 @@ export async function retrySend(formData: FormData): Promise<{ ok: boolean; mess
 }
 
 export async function refundSend(formData: FormData): Promise<{ ok: boolean; message: string }> {
-  const gate = await adminClient(["owner", "admin", "support"]);
+  const gate = await adminClient(["owner", "admin"]);
   if (gate.preview) return previewWriteBlocked();
   const result = await runAdminOp({ op: "refund_send", sendId: String(formData.get("sendId") || ""), reason: String(formData.get("reason") || "") });
   revalidatePath("/app/admin/sends");
@@ -224,8 +223,8 @@ export async function messageCaseOwner(formData: FormData): Promise<{ ok: boolea
     p_body: String(formData.get("body") || ""),
   });
   if (error || !data) return { ok: false, message: error?.message || "Could not open the support request." };
-  const ticket = data as { id: string };
-  const sent = await runAdminOp({ op: "support_reply_email", ticketId: ticket.id });
+  const ticket = data as { id: string; message_id?: string };
+  const sent = await runAdminOp({ op: "support_reply_email", ticketId: ticket.id, messageId: ticket.message_id });
   revalidatePath("/app/admin/cases");
   revalidatePath("/app/admin/support");
   return sent.ok ? { ok: true, message: "Message sent. A support request is open for this case." } : { ok: false, message: "The request was saved, but the email did not send." };

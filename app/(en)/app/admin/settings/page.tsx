@@ -24,8 +24,7 @@ type Lead = { id: string; name: string; email: string; company: string | null; s
 
 async function removeMemberConfirmed(formData: FormData) {
   "use server";
-  await removeMember(formData);
-  return { ok: true, message: "Team member removed." };
+  return removeMember(formData);
 }
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
@@ -55,6 +54,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               {role === "owner" && m.user_id !== userId ? (
                 <ActionForm action={removeMemberConfirmed} submitLabel="Remove" confirm={`Remove ${m.email} from the team?`} danger>
                   <input type="hidden" name="user" value={m.user_id} />
+                  <label className="admin-field"><span>Reason</span><input name="reason" required minLength={3} /></label>
                 </ActionForm>
               ) : null}
             </div>

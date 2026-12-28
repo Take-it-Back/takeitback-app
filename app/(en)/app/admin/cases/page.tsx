@@ -4,6 +4,7 @@ import { adminRpc } from "@/lib/adminData";
 import { CASES_VIEW_ROLES } from "@/lib/adminNav";
 import { formatDay, formatWhen, moneyDollars } from "@/lib/adminFormat";
 import { areaLabel, caseStatusLabel, fightLabel, letterStatusLabel, sendMethodLabel, sendStatusLabel } from "@/lib/adminLabels";
+import { plainError } from "@/lib/plainError";
 import { CATEGORY_INFO, STATUS_INFO } from "@/lib/rules";
 import type { CaseStatus, Category } from "@/lib/types";
 import { Empty, LoadError, MissingMigration, PageHead, Pill } from "@/components/admin/AdminBits";
@@ -82,17 +83,25 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
       {detail?.error ? <LoadError what="this case" retryHref="/app/admin/cases" /> : null}
       {detail?.data?.case ? (
         <AdminDrawer title={detail.data.case.title} titleId="case-drawer-title" closeHref="/app/admin/cases">
+          <section className="admin-stack">
           <p className="admin-muted"><a href={`/app/admin/users?id=${detail.data.case.user_id}`}>{detail.data.case.full_name || detail.data.case.email}</a> · {fightLabel(detail.data.case.category)}</p>
           <p>{detail.data.case.summary || "No summary yet."}</p>
-          {detail.data.ai_failure ? <p className="admin-error">AI failure: {areaLabel(detail.data.ai_failure.area)} · {detail.data.ai_failure.message} · {formatWhen(detail.data.ai_failure.created_at)}</p> : null}
-          <h3>Deadlines</h3>
+          {detail.data.ai_failure ? <p className="admin-error">AI failure: {areaLabel(detail.data.ai_failure.area)} · {plainError(detail.data.ai_failure.message)} · {formatWhen(detail.data.ai_failure.created_at)}</p> : null}
+          </section>
+          <section className="admin-stack"><h3>Deadlines</h3>
           {detail.data.deadlines.length ? detail.data.deadlines.map((d) => <div key={d.id}>{d.title} · {formatDay(d.due_date)}{d.done ? " · done" : ""}</div>) : <Empty>No deadlines on this case.</Empty>}
-          <h3>Letters</h3>
+          </section>
+          <section className="admin-stack"><h3>Letters</h3>
           {detail.data.letters.length ? detail.data.letters.map((l) => <div key={l.id}><a href={`/app/admin/letters?id=${l.id}`}>{l.subject || l.kind}</a> · {letterStatusLabel(l.status)}</div>) : <Empty>No letters yet.</Empty>}
-          <h3>Mail and fax</h3>
+          </section>
+          <section className="admin-stack"><h3>Mail and fax</h3>
           {detail.data.sends.length ? detail.data.sends.map((s) => <div key={s.id}><a href={`/app/admin/sends?q=${encodeURIComponent(detail.data!.case.email)}`}>{sendMethodLabel(s.method)}</a> · {sendStatusLabel(s.status)}{s.error ? ` · ${s.error}` : ""}</div>) : <Empty>No paid sends.</Empty>}
-          <h3>Documents</h3>
+          </section>
+          <section className="admin-stack"><h3>Documents</h3>
           {detail.data.documents.length ? detail.data.documents.map((d) => <div key={d.id}>{d.file_name || d.kind} · {fileType(d.mime_type)} · {formatWhen(d.created_at)}</div>) : <Empty>No documents uploaded.</Empty>}
+          </section>
+          <details className="admin-card">
+            <summary>Actions</summary>
           {detail.data.case.stuck ? (
             <ActionForm action={releaseStuckCase} submitLabel="Release stuck scan">
               <input type="hidden" name="caseId" value={detail.data.case.id} />
@@ -109,6 +118,7 @@ export default async function CasesPage({ searchParams }: { searchParams: Promis
             <label className="admin-field"><span>Note</span><textarea name="body" required minLength={2} /></label>
           </ActionForm>
           {detail.data.notes.map((n) => <p key={n.id}>{n.body}<span className="admin-muted"> · {formatWhen(n.created_at)}</span></p>)}
+          </details>
         </AdminDrawer>
       ) : null}
     </div>

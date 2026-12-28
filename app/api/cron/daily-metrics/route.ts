@@ -4,5 +4,7 @@ import { cronJob, cronRpc } from "@/lib/cron";
 export const dynamic = "force-dynamic";
 export const GET = cronJob("daily-metrics", async () => {
   await cronRpc("cron_daily_metrics");
-  return {};
+  const { privileged } = await import("@/lib/supabase/privileged");
+  const { data } = await privileged().rpc("expire_complimentary_premium");
+  return { comps_ended: data ?? 0 };
 });

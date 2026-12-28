@@ -49,7 +49,7 @@ export default function AdminShell({
   const badgeFor = (key?: string) => {
     if (key === "support") return badges.open_support ?? 0;
     if (key === "cases") return (badges.needs_help ?? 0) + (badges.stuck ?? 0);
-    if (key === "health") return badges.errors_7d ?? 0;
+    if (key === "health") return 0;
     if (key === "billing") return badges.past_due ?? 0;
     if (key === "compliance") return badges.privacy_open ?? 0;
     return 0;
@@ -61,7 +61,7 @@ export default function AdminShell({
     e.preventDefault();
     const term = q.trim();
     if (!term) return;
-    router.push(`/app/admin/users?q=${encodeURIComponent(term)}`);
+    router.push(`/app/admin/search?q=${encodeURIComponent(term)}`);
   }
 
   return (
@@ -128,9 +128,11 @@ export default function AdminShell({
             </div>
           </details>
           <div className="admin-muted admin-crumb" style={{ whiteSpace: "nowrap" }}>{current?.label || "Admin"}</div>
-          <form className="admin-search" onSubmit={search}>
-            <input id="admin-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search users, cases, tickets. Press /" aria-label="Search" />
-          </form>
+          {role !== "marketing" ? (
+            <form className="admin-search" onSubmit={search}>
+              <input id="admin-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search users, cases, tickets. Press /" aria-label="Search" />
+            </form>
+          ) : <div className="admin-search" />}
           <span className="admin-env">{envLabel}</span>
           <a className="admin-btn" href="/app/admin#needs">Needs you {needs}</a>
         </header>
