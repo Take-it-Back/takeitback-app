@@ -44,9 +44,11 @@ jobs:
           [ -n "$PASSPHRASE" ] || { echo "::error::BACKUP_PASSPHRASE is not set. See the top of this file."; missing=1; }
           exit $missing
 
+      # Pinned: "latest" asks the GitHub releases API which version is newest, and on Dec 28, 2026
+      # that lookup failed with "rate limit exceeded", so the backup never started.
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.8.0
 
       # Use the Postgres 17 client from apt instead of pulling public.ecr.aws/docker/library/postgres:17.
       # That registry returned "Data limit exceeded" on Dec 27, 2026 and left the day with no tested backup.
