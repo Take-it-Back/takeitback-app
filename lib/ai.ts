@@ -41,8 +41,10 @@ async function callTool<T>(name: string, description: string, schema: Record<str
     max_tokens: 4000,
     system: SYSTEM,
     tools: [{ name, description, input_schema: schema as Anthropic.Tool.InputSchema }],
-    tool_choice: { type: "tool", name },
-    messages: [{ role: "user", content }],
+    // Claude Sonnet 5.5 rejects forced tool use ({ type: "tool" } or { type: "any" }) with a 400, which made every
+    // scan, letter and reply fall back to templates. "auto" is supported; the instruction asks for the tool call.
+    tool_choice: { type: "auto" },
+    messages: [{ role: "user", content: [...content, { type: "text", text: "Record your answer by calling the " + name + " tool." }] }],
   });
   const block = res.content.find((b) => b.type === "tool_use");
   if (!block || block.type !== "tool_use") throw new Error("No structured answer from the model");
