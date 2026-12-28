@@ -25,7 +25,7 @@ export function LawStateView({ topic, state }: { topic: LawTopic; state: string 
   const aid = legalAidFor(state);
   const others = LAW_TOPICS.filter((t) => t.slug !== topic.slug);
   return (
-    <main>
+    <main id="main">
       <JsonLd
         data={[
           {
