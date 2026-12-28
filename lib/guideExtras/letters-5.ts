@@ -284,7 +284,10 @@ export const LETTERS_5: Record<string, GuideLetter> = {
     to: "[OTHER PARTY NAME], [OTHER PARTY ADDRESS]",
     lines: [
       "[Keep a copy. Send by certified mail with a return receipt so you have proof of delivery.]",
-      "[YOUR NAME]\n[YOUR ADDRESS]\n[PHONE AND EMAIL]\n[DATE]",
+      "[YOUR NAME]",
+      "[YOUR ADDRESS]",
+      "[PHONE AND EMAIL]",
+      "[DATE]",
       "Re: [SHORT DESCRIPTION, for example unpaid invoice or unfinished repair]",
       "On [DATE], [WHAT HAPPENED IN ONE OR TWO SENTENCES]. Since then, [WHAT YOU DID TO FIX IT, for example I called on DATE and emailed on DATE].",
       "I am asking you to [PAY $AMOUNT / COMPLETE THIS FIX] by [CALENDAR DATE, often 10 to 14 days from this letter]. The amount is made up of [LIST EACH CHARGE OR COST AND THE TOTAL].",
