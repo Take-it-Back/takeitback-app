@@ -18,7 +18,7 @@ export function adminHostRedirect(path: string): string | null {
 }
 
 const APP_HOST = new URL(APP_ORIGIN).host;
-// Paths that stay on the app host, along with everything under them.
+// Paths that stay on the app host, along with everything under them, in any letter case. Keep these lowercase.
 // /support must stay: www serves it by fetching the app host's copy, so a redirect back to www would loop.
 // /.well-known must stay: Apple and Android do not follow redirects when they verify app links.
 const APP_HOST_KEEPS = ["/app", "/login", "/auth", "/api", "/support", "/r", "/_next", "/4ea480fd2269f297", "/monitoring", "/.well-known"];
@@ -31,7 +31,8 @@ const APP_HOST_KEEPS = ["/app", "/login", "/auth", "/api", "/support", "/r", "/_
 export function marketingRedirect(host: string | null | undefined, method: string, path: string, search = ""): string | null {
   if ((host ?? "").toLowerCase().replace(/:\d+$/, "") !== APP_HOST) return null;
   if (method !== "GET" && method !== "HEAD") return null;
-  if (APP_HOST_KEEPS.some((p) => path === p || path.startsWith(p + "/"))) return null;
+  const lower = path.toLowerCase();
+  if (APP_HOST_KEEPS.some((p) => lower === p || lower.startsWith(p + "/"))) return null;
   // Static files such as /sw.js and /robots.txt.
   if (path.slice(path.lastIndexOf("/") + 1).includes(".")) return null;
   // Joined as text, because new URL("//other.site", SITE_ORIGIN) would leave our domain.

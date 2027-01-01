@@ -25,6 +25,17 @@ test("app paths, support and static files stay on the app host", () => {
     "/sw.js", "/manifest.webmanifest", "/robots.txt", "/sitemap.xml", "/og.png", "/llms.txt", "/offline.html", "/icons/icon-192.png",
   ]) assert.equal(marketingRedirect(APP, "GET", p), null, p);
 });
+test("app paths stay on the app host in any letter case", () => {
+  for (const p of [
+    "/LOGIN", "/Login/x", "/APP", "/APP/cases", "/Auth/Callback", "/API/health", "/Support", "/Support/t/abc", "/R/CODE",
+    "/_NEXT/image", "/4EA480FD2269F297/vitals", "/Monitoring", "/.Well-Known/assetlinks",
+  ]) assert.equal(marketingRedirect(APP, "GET", p), null, p);
+});
+test("mixed case marketing paths redirect with their path and query unchanged", () => {
+  for (const p of ["/APPLE", "/Supporters", "/LOGIN-help", "/Guides/Some-Guide"]) {
+    assert.equal(marketingRedirect(APP, "GET", p, "?Ref=AbC"), `${WWW}${p}?Ref=AbC`, p);
+  }
+});
 test("only the app host redirects, whatever its case or port", () => {
   for (const h of ["www.takeitback.app", "takeitback.app", "admin.takeitback.app", "localhost:3000", "app-git-main.vercel.app", "app.takeitback.app.evil.com", "", null, undefined]) {
     assert.equal(marketingRedirect(h, "GET", "/guides"), null, String(h));
@@ -52,6 +63,13 @@ test("middleware serves /support on the app host and still rewrites it on www", 
   assert.equal(app.headers.get("x-middleware-next"), "1");
   const www = await run(`${WWW}/support`);
   assert.equal(www.headers.get("x-middleware-rewrite"), `https://${APP}/support`);
+});
+test("middleware does not redirect mixed case app paths to www", async () => {
+  for (const p of ["/LOGIN", "/APP", "/Support"]) {
+    const res = await run(`https://${APP}${p}`);
+    assert.equal(res.headers.get("location"), null, p);
+    assert.equal(res.headers.get("x-middleware-next"), "1", p);
+  }
 });
 test("middleware leaves marketing pages on www and form posts on the app host alone", async () => {
   for (const res of [await run(`${WWW}/guides`), await run(`https://${APP}/guides`, "POST")]) {
