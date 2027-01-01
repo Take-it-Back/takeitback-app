@@ -13,7 +13,8 @@ const CSP = [
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",
-  "form-action 'self' https://checkout.stripe.com https://billing.stripe.com",
+  // www is here because sign out and account deletion are form posts that end on "/", which the app host redirects to www.
+  "form-action 'self' https://www.takeitback.app https://checkout.stripe.com https://billing.stripe.com",
   "frame-ancestors 'none'",
   "upgrade-insecure-requests",
 ].join("; ");
