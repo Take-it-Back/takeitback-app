@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { publishableKey, supabaseUrl } from "@/lib/supabase/keys";
-import { adminHostRedirect, APP_ORIGIN, isAdminHost } from "@/lib/adminHost";
+import { adminHostRedirect, APP_ORIGIN, isAdminHost, marketingRedirect } from "@/lib/adminHost";
 import { stateFromZip, stateSlug } from "@/lib/legalAid";
 
 // www.takeitback.app is served by the takeitback-site project, which holds no server keys.
@@ -15,6 +15,10 @@ export async function middleware(request: NextRequest) {
   // "/" there is /app/admin, sign-in still works, customer pages go to the app host, and everything else is not found.
   const host = request.headers.get("host");
   const rawPath = request.nextUrl.pathname;
+  // Public pages on app.takeitback.app move to www for good, so search engines index only the www copies.
+  // This runs before the zip lookup below, so www does that lookup itself.
+  const toSite = marketingRedirect(host, request.method, rawPath, request.nextUrl.search);
+  if (toSite) return NextResponse.redirect(toSite, 308);
   // Old /legal-aid?zip=12345 links (shared or bookmarked) still go to the state page.
   // The lookup lives here so /legal-aid itself stays static and CDN cacheable.
   if (rawPath === "/legal-aid" && request.nextUrl.searchParams.has("zip")) {
